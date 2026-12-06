@@ -91,12 +91,9 @@ export function CriarContaScreen({ onGoToEntrar }: CriarContaScreenProps) {
           )
         }
       } else {
-        // Sucesso: mostre a mensagem "Enviamos um link de confirmação para o seu e-mail"
-        // e botão "Já confirmei, entrar"
-        // Note: Se o Supabase tiver "confirm email" desabilitado ou habilitado, o retorno tem user
-        // Mesmo em ambos, a spec exige mostrar essa confirmação.
+        // O Supabase devolve `identities: []` quando o e-mail já está cadastrado
+        // (com confirmação de e-mail ligada) — nesse caso tratamos como conta existente.
         if (user && user.identities && user.identities.length === 0) {
-          // Supabase returns an empty identities array when user already exists with email confirmations on
           setIsExistingUserError(true)
           setErrorMessage('Este e-mail já tem conta. Use a opção Entrar ou recupere sua senha.')
         } else {

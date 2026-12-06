@@ -145,20 +145,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         emailRedirectTo: `${window.location.origin}/`,
       },
     })
-
-    if (!error && data.user) {
-      // a) insere uma linha em professores com o id do usuário criado e o nome
-      try {
-        await supabase.from('professores').insert({
-          id: data.user.id,
-          nome: nome.trim(),
-          email: trimmedEmail,
-        })
-      } catch (insertErr) {
-        console.warn('Erro ao inserir registro em professores:', insertErr)
-      }
-    }
-
+    // A linha em professores é criada pelo trigger do banco (handle_new_user),
+    // não aqui — o insert direto pelo cliente violaria a policy de papel.
     return { user: data.user, error }
   }
 

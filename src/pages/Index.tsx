@@ -11,8 +11,8 @@ export default function Index() {
   const { user, session, loading } = useAuth()
 
   const [currentScreen, setCurrentScreen] = useState<ScreenView>('entrar')
-  const [currentYear, setCurrentYear] = useState<number>(new Date().getFullYear())
   const [prefilledEmail, setPrefilledEmail] = useState<string>('')
+  const [currentYear, setCurrentYear] = useState<number>(new Date().getFullYear())
 
   // Handle active session persistence
   useEffect(() => {

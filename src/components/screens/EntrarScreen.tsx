@@ -45,8 +45,10 @@ export function EntrarScreen({
       const { error } = await signIn(trimmedEmail, senha)
 
       if (error) {
+        // O Supabase (GoTrue) devolve códigos estáveis para cada caso; usamos
+        // o código como fonte principal e a mensagem como fallback.
+        const code = ((error as unknown as { code?: string }).code || '').toLowerCase()
         const msg = (error.message || '').toLowerCase()
-        const code = (error as unknown as { code?: string }).code || ''
 
         if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
           setErrorMessage(
@@ -55,6 +57,7 @@ export function EntrarScreen({
           setShowResendBtn(true)
         } else if (
           error.status === 429 ||
+          code === 'over_request_rate_limit' ||
           code.includes('rate_limit') ||
           msg.includes('rate limit') ||
           msg.includes('too many requests')
@@ -72,7 +75,7 @@ export function EntrarScreen({
       } else {
         onSuccess()
       }
-    } catch (err) {
+    } catch {
       setErrorMessage('Erro de conexão com o servidor. Tente novamente em instantes.')
     } finally {
       setLoading(false)
