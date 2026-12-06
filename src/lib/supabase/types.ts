@@ -46,6 +46,7 @@ export type Database = {
           email: string
           id: string
           nome: string
+          papel: string
         }
         ComputedFields: never
         Insert: {
@@ -53,12 +54,14 @@ export type Database = {
           email: string
           id: string
           nome: string
+          papel?: string
         }
         Update: {
           criado_em?: string
           email?: string
           id?: string
           nome?: string
+          papel?: string
         }
         Relationships: []
       }
@@ -110,7 +113,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      papel_atual: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       [_ in never]: never
