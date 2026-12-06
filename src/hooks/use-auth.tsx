@@ -1,0 +1,205 @@
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import { User, Session, AuthError } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase/client'
+
+export interface ProfessorProfile {
+  id: string
+  nome: string
+  email: string
+  criado_em?: string
+}
+
+interface AuthContextType {
+  user: User | null
+  session: Session | null
+  loading: boolean
+  professor: ProfessorProfile | null
+  refreshProfessor: () => Promise<ProfessorProfile | null>
+  signUp: (
+    email: string,
+    password: string,
+    nome: string,
+  ) => Promise<{ user: User | null; error: AuthError | null }>
+  signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>
+  signOut: () => Promise<{ error: AuthError | null }>
+  resendConfirmation: (email: string) => Promise<{ error: AuthError | null }>
+  resetPassword: (email: string) => Promise<{ error: AuthError | null }>
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+export const useAuth = () => {
+  const context = useContext(AuthContext)
+  if (!context) throw new Error('useAuth must be used within an AuthProvider')
+  return context
+}
+
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [user, setUser] = useState<User | null>(null)
+  const [session, setSession] = useState<Session | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [professor, setProfessor] = useState<ProfessorProfile | null>(null)
+
+  const fetchProfessor = async (
+    userId: string,
+    userMeta?: { nome?: string; email?: string },
+  ): Promise<ProfessorProfile | null> => {
+    try {
+      const { data, error } = await supabase
+        .from('professores')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle()
+
+      if (error) {
+        console.warn('Erro ao carregar perfil do professor:', error.message)
+      }
+
+      if (data) {
+        const prof: ProfessorProfile = {
+          id: data.id,
+          nome: data.nome,
+          email: data.email,
+          criado_em: data.criado_em,
+        }
+        setProfessor(prof)
+        return prof
+      }
+
+      // Se não encontrou linha em professores ainda, monta a partir dos metadados do auth
+      const fallbackProf: ProfessorProfile = {
+        id: userId,
+        nome: userMeta?.nome || 'Professor',
+        email: userMeta?.email || '',
+      }
+      setProfessor(fallbackProf)
+      return fallbackProf
+    } catch (err) {
+      console.warn('Exceção ao buscar professor:', err)
+      return null
+    }
+  }
+
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, newSession) => {
+      // FORBIDDEN: no async/await inside this callback — sync only
+      setSession(newSession)
+      setUser(newSession?.user ?? null)
+      setLoading(false)
+
+      if (newSession?.user) {
+        // Dispara busca assíncrona fora do callback
+        const u = newSession.user
+        void fetchProfessor(u.id, {
+          nome: (u.user_metadata?.nome as string) || (u.user_metadata?.name as string) || '',
+          email: u.email ?? '',
+        })
+      } else {
+        setProfessor(null)
+      }
+    })
+
+    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+      setSession(initialSession)
+      setUser(initialSession?.user ?? null)
+      setLoading(false)
+      if (initialSession?.user) {
+        const u = initialSession.user
+        void fetchProfessor(u.id, {
+          nome: (u.user_metadata?.nome as string) || (u.user_metadata?.name as string) || '',
+          email: u.email ?? '',
+        })
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const refreshProfessor = async (): Promise<ProfessorProfile | null> => {
+    if (!user) return null
+    return fetchProfessor(user.id, {
+      nome: (user.user_metadata?.nome as string) || '',
+      email: user.email ?? '',
+    })
+  }
+
+  const signUp = async (email: string, password: string, nome: string) => {
+    const trimmedEmail = email.trim().toLowerCase()
+    const { data, error } = await supabase.auth.signUp({
+      email: trimmedEmail,
+      password,
+      options: {
+        data: { nome: nome.trim() },
+        emailRedirectTo: `${window.location.origin}/`,
+      },
+    })
+
+    if (!error && data.user) {
+      // a) insere uma linha em professores com o id do usuário criado e o nome
+      try {
+        await supabase.from('professores').insert({
+          id: data.user.id,
+          nome: nome.trim(),
+          email: trimmedEmail,
+        })
+      } catch (insertErr) {
+        console.warn('Erro ao inserir registro em professores:', insertErr)
+      }
+    }
+
+    return { user: data.user, error }
+  }
+
+  const signIn = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    })
+    return { error }
+  }
+
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut()
+    setProfessor(null)
+    return { error }
+  }
+
+  const resendConfirmation = async (email: string) => {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim().toLowerCase(),
+      options: {
+        emailRedirectTo: `${window.location.origin}/`,
+      },
+    })
+    return { error }
+  }
+
+  const resetPassword = async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: `${window.location.origin}/`,
+    })
+    return { error }
+  }
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        loading,
+        professor,
+        refreshProfessor,
+        signUp,
+        signIn,
+        signOut,
+        resendConfirmation,
+        resetPassword,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  )
+}

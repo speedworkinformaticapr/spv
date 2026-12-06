@@ -1,0 +1,233 @@
+import { useState, useEffect } from 'react'
+import { supabase } from '@/lib/supabase/client'
+import { useAuth } from '@/hooks/use-auth'
+import type { Instituicao } from './EscolherEscolaScreen'
+
+interface InicioScreenProps {
+  onGoToEscolherEscola: () => void
+  currentYear: number
+}
+
+export function InicioScreen({ onGoToEscolherEscola, currentYear }: InicioScreenProps) {
+  const { user, professor, signOut, resetPassword } = useAuth()
+
+  const [escolaAtual, setEscolaAtual] = useState<Instituicao | null>(null)
+  const [loadingVinculo, setLoadingVinculo] = useState(true)
+  const [signingOut, setSigningOut] = useState(false)
+  const [resettingPassword, setResettingPassword] = useState(false)
+
+  const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    let isMounted = true
+    const fetchCurrentVinculo = async () => {
+      if (!user) {
+        setLoadingVinculo(false)
+        return
+      }
+
+      try {
+        setLoadingVinculo(true)
+        const { data, error } = await supabase
+          .from('vinculos')
+          .select(
+            'id, instituicao_id, ano_letivo, status, instituicoes(id, nome, municipio, uf, codigo_inep)',
+          )
+          .eq('professor_id', user.id)
+          .eq('ano_letivo', currentYear)
+          .eq('status', 'ativo')
+          .order('criado_em', { ascending: false })
+          .limit(1)
+
+        if (!error && data && data.length > 0 && isMounted) {
+          const row = data[0]
+          if (row.instituicoes) {
+            setEscolaAtual(row.instituicoes as unknown as Instituicao)
+          } else {
+            setEscolaAtual(null)
+          }
+        } else if (isMounted) {
+          setEscolaAtual(null)
+        }
+      } catch (err) {
+        console.warn('Erro ao carregar vínculo atual:', err)
+      } finally {
+        if (isMounted) setLoadingVinculo(false)
+      }
+    }
+
+    void fetchCurrentVinculo()
+    return () => {
+      isMounted = false
+    }
+  }, [user, currentYear])
+
+  const handleSignOut = async () => {
+    setSigningOut(true)
+    setErrorMessage(null)
+    try {
+      await signOut()
+      // AuthProvider subscription handles route change back to 'entrar'
+    } catch {
+      setErrorMessage('Não foi possível encerrar a sessão. Tente novamente.')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  const handleForgotPassword = async () => {
+    const userEmail = user?.email || professor?.email
+    if (!userEmail) {
+      setErrorMessage('E-mail do usuário não identificado.')
+      return
+    }
+
+    setResettingPassword(true)
+    setErrorMessage(null)
+    setFeedbackSuccess(null)
+    try {
+      const { error } = await resetPassword(userEmail)
+      if (error) {
+        if (error.status === 429) {
+          setErrorMessage(
+            'Muitas solicitações recentes. Aguarde alguns instantes antes de tentar novamente.',
+          )
+        } else {
+          setErrorMessage('Não foi possível enviar o e-mail de redefinição de senha.')
+        }
+      } else {
+        setFeedbackSuccess(
+          'Enviamos as instruções de redefinição de senha para o seu e-mail cadastrado.',
+        )
+      }
+    } catch {
+      setErrorMessage('Falha na comunicação ao tentar redefinir senha.')
+    } finally {
+      setResettingPassword(false)
+    }
+  }
+
+  const displayName =
+    professor?.nome || user?.user_metadata?.nome || user?.email?.split('@')[0] || 'Professor(a)'
+
+  return (
+    <div className="flex flex-col w-full">
+      {/* Top bar with greeting and Sair button */}
+      <header className="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+        <div>
+          <span className="text-xs uppercase font-bold tracking-wider text-[#64748B]">
+            spv.ia.br
+          </span>
+          <h1 className="text-xl font-bold text-[#0B2545] leading-tight">Olá, {displayName}</h1>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="min-h-[44px] px-3.5 py-1.5 text-sm font-semibold text-[#0B2545] hover:bg-[#F1F5F9] border border-[#CBD5E1] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] disabled:opacity-60 cursor-pointer transition-colors"
+        >
+          {signingOut ? 'Aguarde…' : 'Sair'}
+        </button>
+      </header>
+
+      {/* Feedback Messages */}
+      {errorMessage && (
+        <div
+          role="alert"
+          className="mb-5 p-3.5 rounded-md border border-red-200 bg-red-50 text-red-900 text-sm leading-relaxed"
+        >
+          <p className="font-medium">{errorMessage}</p>
+        </div>
+      )}
+
+      {feedbackSuccess && (
+        <div
+          role="status"
+          className="mb-5 p-3.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-900 text-sm leading-relaxed"
+        >
+          <p className="font-medium">{feedbackSuccess}</p>
+        </div>
+      )}
+
+      {/* Cartão de Vínculo Atual */}
+      <section
+        aria-labelledby="vinculo-heading"
+        className="mb-6 p-4 bg-white border border-[#CBD5E1] rounded-lg"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+              Ano Letivo {currentYear}
+            </span>
+            <h2 id="vinculo-heading" className="text-lg font-bold text-[#0B2545] mt-1 truncate">
+              {loadingVinculo
+                ? 'Carregando escola…'
+                : escolaAtual
+                  ? escolaAtual.nome
+                  : 'Nenhum vínculo neste ano'}
+            </h2>
+            {escolaAtual && (
+              <p className="text-sm text-[#475569] mt-0.5">
+                {escolaAtual.municipio}
+                {escolaAtual.uf ? ` - ${escolaAtual.uf}` : ''}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {!loadingVinculo && !escolaAtual && (
+          <div className="mt-3 p-3 bg-[#FFFBEB] border border-[#FDE68A] rounded-md">
+            <p className="text-sm text-[#92400E]">
+              Você ainda não tem vínculo cadastrado para o ano de {currentYear}. Vincule sua escola
+              para continuar.
+            </p>
+          </div>
+        )}
+
+        <div className="mt-4 pt-3 border-t border-[#E2E8F0]">
+          <button
+            type="button"
+            onClick={onGoToEscolherEscola}
+            className="w-full min-h-[44px] px-4 py-2 text-sm font-semibold text-[#0B2545] bg-[#EEF4FF] hover:bg-[#E0ECFF] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] cursor-pointer transition-colors"
+          >
+            {escolaAtual ? 'Trocar de escola' : 'Escolher escola'}
+          </button>
+        </div>
+      </section>
+
+      {/* Área da Assistente de Voz (Placeholder informativo requerido) */}
+      <section
+        aria-labelledby="assistente-heading"
+        className="mb-6 p-6 bg-[#F8FAFC] border-2 border-dashed border-[#CBD5E1] rounded-lg text-center"
+      >
+        <h2 id="assistente-heading" className="text-base font-bold text-[#0B2545] mb-2">
+          Secretária por Voz
+        </h2>
+        <p className="text-base text-[#134074] font-medium leading-relaxed">
+          Sua assistente por voz aparecerá aqui em breve
+        </p>
+        <p className="mt-2 text-xs text-[#64748B] max-w-xs mx-auto leading-normal">
+          Em breve você poderá ditar notas, planejar aulas e registrar ocorrências diretamente
+          falando pelo celular.
+        </p>
+      </section>
+
+      {/* Redefinição de senha e utilidades */}
+      <footer className="mt-auto pt-6 border-t border-[#E2E8F0] text-center space-y-3">
+        <div>
+          <button
+            type="button"
+            onClick={handleForgotPassword}
+            disabled={resettingPassword}
+            className="text-sm font-medium text-[#134074] hover:text-[#0B2545] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] rounded px-2 py-1 cursor-pointer disabled:opacity-60"
+          >
+            {resettingPassword ? 'Aguarde…' : 'Esqueci minha senha'}
+          </button>
+        </div>
+        <p className="text-xs text-[#94A3B8]">spv.ia.br — Sistema para Professores</p>
+      </footer>
+    </div>
+  )
+}
