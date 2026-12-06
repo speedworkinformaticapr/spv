@@ -11,6 +11,8 @@ interface InicioScreenProps {
 export function InicioScreen({ onGoToEscolherEscola, currentYear }: InicioScreenProps) {
   const { user, professor, signOut, resetPassword } = useAuth()
 
+  const modoConsulta = professor?.papel === 'suporte'
+
   const [escolaAtual, setEscolaAtual] = useState<Instituicao | null>(null)
   const [loadingVinculo, setLoadingVinculo] = useState(true)
   const [signingOut, setSigningOut] = useState(false)
@@ -132,6 +134,20 @@ export function InicioScreen({ onGoToEscolherEscola, currentYear }: InicioScreen
         </button>
       </header>
 
+      {/* Aviso de modo consulta (papel suporte) */}
+      {modoConsulta && (
+        <div
+          role="status"
+          className="mb-5 p-3.5 rounded-md border border-[#CBD5E1] bg-[#EEF4FF] text-[#134074] text-sm leading-relaxed"
+        >
+          <p className="font-semibold">Modo consulta</p>
+          <p className="mt-1">
+            Você está no modo consulta. Entre em contato com o suporte da plataforma para
+            alterações.
+          </p>
+        </div>
+      )}
+
       {/* Feedback Messages */}
       {errorMessage && (
         <div
@@ -187,13 +203,15 @@ export function InicioScreen({ onGoToEscolherEscola, currentYear }: InicioScreen
         )}
 
         <div className="mt-4 pt-3 border-t border-[#E2E8F0]">
-          <button
-            type="button"
-            onClick={onGoToEscolherEscola}
-            className="w-full min-h-[44px] px-4 py-2 text-sm font-semibold text-[#0B2545] bg-[#EEF4FF] hover:bg-[#E0ECFF] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] cursor-pointer transition-colors"
-          >
-            {escolaAtual ? 'Trocar de escola' : 'Escolher escola'}
-          </button>
+          {!modoConsulta && (
+            <button
+              type="button"
+              onClick={onGoToEscolherEscola}
+              className="w-full min-h-[44px] px-4 py-2 text-sm font-semibold text-[#0B2545] bg-[#EEF4FF] hover:bg-[#E0ECFF] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] cursor-pointer transition-colors"
+            >
+              {escolaAtual ? 'Trocar de escola' : 'Escolher escola'}
+            </button>
+          )}
         </div>
       </section>
 

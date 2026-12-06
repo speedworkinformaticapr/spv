@@ -2,12 +2,20 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { User, Session, AuthError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase/client'
 
+export type Papel = 'professor' | 'admin' | 'master' | 'suporte'
+
 export interface ProfessorProfile {
   id: string
   nome: string
   email: string
   criado_em?: string
+  papel: Papel
 }
+
+const PAPEIS_VALIDOS: Papel[] = ['professor', 'admin', 'master', 'suporte']
+
+const normalizarPapel = (valor: unknown): Papel =>
+  PAPEIS_VALIDOS.includes(valor as Papel) ? (valor as Papel) : 'professor'
 
 interface AuthContextType {
   user: User | null
@@ -61,6 +69,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           nome: data.nome,
           email: data.email,
           criado_em: data.criado_em,
+          papel: normalizarPapel((data as { papel?: unknown }).papel),
         }
         setProfessor(prof)
         return prof
@@ -71,6 +80,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         id: userId,
         nome: userMeta?.nome || 'Professor',
         email: userMeta?.email || '',
+        papel: 'professor',
       }
       setProfessor(fallbackProf)
       return fallbackProf

@@ -9,81 +9,84 @@ export type Database = {
   }
   public: {
     Tables: {
-      professores: {
+      instituicoes: {
         Row: {
-          id: string
-          nome: string
-          email: string
+          codigo_inep: string | null
           criado_em: string
-        }
-        Insert: {
+          criado_por: string | null
           id: string
+          municipio: string
           nome: string
-          email: string
+          uf: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          codigo_inep?: string | null
           criado_em?: string
+          criado_por?: string | null
+          id?: string
+          municipio: string
+          nome: string
+          uf?: string | null
         }
         Update: {
-          id?: string
-          nome?: string
-          email?: string
+          codigo_inep?: string | null
           criado_em?: string
+          criado_por?: string | null
+          id?: string
+          municipio?: string
+          nome?: string
+          uf?: string | null
         }
         Relationships: []
       }
-      instituicoes: {
+      professores: {
         Row: {
+          criado_em: string
+          email: string
           id: string
           nome: string
-          municipio: string
-          uf: string | null
-          codigo_inep: string | null
-          criado_por: string | null
-          criado_em: string
         }
+        ComputedFields: never
         Insert: {
-          id?: string
-          nome: string
-          municipio: string
-          uf?: string | null
-          codigo_inep?: string | null
-          criado_por?: string | null
           criado_em?: string
+          email: string
+          id: string
+          nome: string
         }
         Update: {
+          criado_em?: string
+          email?: string
           id?: string
           nome?: string
-          municipio?: string
-          uf?: string | null
-          codigo_inep?: string | null
-          criado_por?: string | null
-          criado_em?: string
         }
         Relationships: []
       }
       vinculos: {
         Row: {
-          id: string
-          professor_id: string
-          instituicao_id: string
           ano_letivo: number
-          status: string
           criado_em: string
-        }
-        Insert: {
-          id?: string
-          professor_id: string
+          id: string
           instituicao_id: string
+          professor_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
           ano_letivo: number
-          status?: string
           criado_em?: string
+          id?: string
+          instituicao_id: string
+          professor_id: string
+          status?: string
         }
         Update: {
-          id?: string
-          professor_id?: string
-          instituicao_id?: string
           ano_letivo?: number
-          status?: string
           criado_em?: string
+          id?: string
+          instituicao_id?: string
+          professor_id?: string
+          status?: string
         }
         Relationships: [
           {

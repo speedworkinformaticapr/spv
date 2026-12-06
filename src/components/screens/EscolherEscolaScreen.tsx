@@ -32,6 +32,8 @@ export function EscolherEscolaScreen({
 }: EscolherEscolaScreenProps) {
   const { user, professor } = useAuth()
 
+  const modoConsulta = professor?.papel === 'suporte'
+
   const [searchTerm, setSearchTerm] = useState('')
   const [searchResults, setSearchResults] = useState<Instituicao[]>([])
   const [searching, setSearching] = useState(false)
@@ -244,6 +246,20 @@ export function EscolherEscolaScreen({
         )}
       </header>
 
+      {/* Aviso de modo consulta (papel suporte) */}
+      {modoConsulta && (
+        <div
+          role="status"
+          className="mb-5 p-3.5 rounded-md border border-[#CBD5E1] bg-[#EEF4FF] text-[#134074] text-sm leading-relaxed"
+        >
+          <p className="font-semibold">Modo consulta</p>
+          <p className="mt-1">
+            Você está no modo consulta. Entre em contato com o suporte da plataforma para
+            alterações.
+          </p>
+        </div>
+      )}
+
       {/* Destaque do Ano e seletor */}
       <section
         aria-label="Ano letivo"
@@ -272,11 +288,12 @@ export function EscolherEscolaScreen({
               min={2000}
               max={2100}
               value={currentYear}
+              disabled={modoConsulta}
               onChange={(e) => {
                 const val = parseInt(e.target.value, 10)
                 if (!isNaN(val)) onChangeYear(val)
               }}
-              className="w-24 min-h-[44px] px-2.5 py-1.5 text-center text-base font-bold text-[#0B2545] bg-[#F8FAFC] border border-[#CBD5E1] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545]"
+              className="w-24 min-h-[44px] px-2.5 py-1.5 text-center text-base font-bold text-[#0B2545] bg-[#F8FAFC] border border-[#CBD5E1] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] disabled:opacity-60 disabled:cursor-not-allowed"
             />
           </div>
         </div>
@@ -301,7 +318,7 @@ export function EscolherEscolaScreen({
           <button
             type="button"
             onClick={handleContinuePrevious}
-            disabled={continuingPrevious || savingVinculoId === previousSchool.id}
+            disabled={modoConsulta || continuingPrevious || savingVinculoId === previousSchool.id}
             className="w-full min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-[#0B2545] hover:bg-[#134074] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0B2545] disabled:opacity-60 cursor-pointer"
           >
             {continuingPrevious || savingVinculoId === previousSchool.id
@@ -380,7 +397,7 @@ export function EscolherEscolaScreen({
                       type="button"
                       aria-label={`Selecionar escola ${escola.nome}, ${escola.municipio}${escola.uf ? ` - ${escola.uf}` : ''}`}
                       onClick={() => handleSelectSchool(escola.id)}
-                      disabled={isSelected || savingVinculoId !== null}
+                      disabled={modoConsulta || isSelected || savingVinculoId !== null}
                       className="w-full text-left p-3.5 bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] disabled:opacity-60 cursor-pointer transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -411,7 +428,18 @@ export function EscolherEscolaScreen({
 
       {/* Cadastrar Nova Escola */}
       <section aria-labelledby="nova-escola-heading" className="pt-4 border-t border-[#E2E8F0]">
-        {!showNewSchoolForm ? (
+        {modoConsulta ? (
+          <div
+            role="status"
+            className="p-3.5 rounded-md border border-[#CBD5E1] bg-[#EEF4FF] text-[#134074] text-sm leading-relaxed"
+          >
+            <p className="font-semibold">Modo consulta</p>
+            <p className="mt-1">
+              Você está no modo consulta. Entre em contato com o suporte da plataforma para
+              alterações.
+            </p>
+          </div>
+        ) : !showNewSchoolForm ? (
           <button
             type="button"
             onClick={() => setShowNewSchoolForm(true)}
