@@ -1,30 +1,39 @@
 // Edge function de teste REAL de autenticacao (temporaria, apenas para QA do dono).
-// Nao grava nem devolve credenciais: responde somente ok/erro, o papel lido via RLS
-// e se escritas foram bloqueadas. A senha NUNCA aparece no corpo nem na resposta.
+// As credenciais NUNCA ficam em codigo: entram pelas variaveis de ambiente
+// SPV_TEST_PASSWORD (master) e SPV_SUPORTE_PASSWORD (suporte), definidas no projeto.
+// Responde somente ok/erro, o papel lido via RLS e se escritas foram bloqueadas.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const SUJEITOS = [
-  { chave: 'master', email: 'ias2371@gmail.com', senha: 'Sp23Wk71@1994' },
-  { chave: 'suporte', email: 'suporte@spv.ia.br', senha: 'Spv@Suporte2026' },
+  { chave: 'master', email: 'ias2371@gmail.com', senhaEnv: 'SPV_TEST_PASSWORD' },
+  { chave: 'suporte', email: 'suporte@spv.ia.br', senhaEnv: 'SPV_SUPORTE_PASSWORD' },
 ]
 
 Deno.serve(async (_req: Request) => {
   const resultados: Record<string, unknown>[] = []
 
+  const url = Deno.env.get('SUPABASE_URL') ?? ''
+  const anon = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+  if (!url || !anon) {
+    return new Response(JSON.stringify({ erro: 'env ausente' }), {
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
   for (const sujeito of SUJEITOS) {
-    // Cliente anon: o teste tem que passar como usuario real, sem service_role.
-    const url = Deno.env.get('SUPABASE_URL') ?? ''
-    const anon = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
-    if (!url || !anon) {
-      resultados.push({ chave: sujeito.chave, login_ok: false, erro: 'env ausente' })
+    const senha = Deno.env.get(sujeito.senhaEnv) ?? ''
+    if (!senha) {
+      resultados.push({ chave: sujeito.chave, login_ok: false, erro: 'env de senha ausente' })
       continue
     }
+
+    // Cliente anon: o teste tem que passar como usuario real, sem service_role.
     const clienteAnon = createClient(url, anon)
 
     const { data, error } = await clienteAnon.auth.signInWithPassword({
       email: sujeito.email,
-      password: sujeito.senha,
+      password: senha,
     })
 
     if (error || !data.session) {
@@ -51,8 +60,8 @@ Deno.serve(async (_req: Request) => {
       .eq('professor_id', data.user.id)
       .limit(1)
 
-    // Tentativas de escrita: devem FALHAR (RLS) para suporte e para qualquer um
-    // que nao seja o dono da linha (valida que insert/update bloqueiam).
+    // Tentativas de escrita: devem FALHAR (RLS), pois o dono da linha de
+    // professores tem papel 'master' e o WITH CHECK exige papel='professor'.
     const { error: erroInsert } = await clienteAnon
       .from('professores')
       .insert({ id: crypto.randomUUID(), nome: 'x', email: 'x@x.x', papel: 'professor' })
