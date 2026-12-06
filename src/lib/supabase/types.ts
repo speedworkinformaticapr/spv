@@ -7,35 +7,175 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: '17.1'
   }
+  referencia: {
+    Tables: {
+      catalogo_inep: {
+        Row: {
+          ano_censo: number | null
+          bairro: string | null
+          categoria_privada: string | null
+          cep: string | null
+          cnpj_escola: string | null
+          cnpj_mantenedora: string | null
+          codigo_inep: string
+          complemento: string | null
+          dependencia_adm: string | null
+          distrito: string | null
+          email: string | null
+          importado_em: string
+          logradouro: string | null
+          municipio: string
+          nome: string
+          numero: string | null
+          porte: string | null
+          situacao_funcionamento: string | null
+          telefone: string | null
+          uf: string
+        }
+        ComputedFields: never
+        Insert: {
+          ano_censo?: number | null
+          bairro?: string | null
+          categoria_privada?: string | null
+          cep?: string | null
+          cnpj_escola?: string | null
+          cnpj_mantenedora?: string | null
+          codigo_inep: string
+          complemento?: string | null
+          dependencia_adm?: string | null
+          distrito?: string | null
+          email?: string | null
+          importado_em?: string
+          logradouro?: string | null
+          municipio: string
+          nome: string
+          numero?: string | null
+          porte?: string | null
+          situacao_funcionamento?: string | null
+          telefone?: string | null
+          uf: string
+        }
+        Update: {
+          ano_censo?: number | null
+          bairro?: string | null
+          categoria_privada?: string | null
+          cep?: string | null
+          cnpj_escola?: string | null
+          cnpj_mantenedora?: string | null
+          codigo_inep?: string
+          complemento?: string | null
+          dependencia_adm?: string | null
+          distrito?: string | null
+          email?: string | null
+          importado_em?: string
+          logradouro?: string | null
+          municipio?: string
+          nome?: string
+          numero?: string | null
+          porte?: string | null
+          situacao_funcionamento?: string | null
+          telefone?: string | null
+          uf?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       instituicoes: {
         Row: {
+          ano_censo: number | null
+          bairro: string | null
+          categoria_privada: string | null
+          cep: string | null
+          cnpj_escola: string | null
+          cnpj_mantenedora: string | null
           codigo_inep: string | null
+          complemento: string | null
           criado_em: string
           criado_por: string | null
+          dependencia_adm: string | null
+          distrito: string | null
+          email: string | null
+          enriquecido_em: string | null
           id: string
+          logradouro: string | null
           municipio: string
           nome: string
+          numero: string | null
+          origem: string
+          porte: string | null
+          situacao_funcionamento: string | null
+          status: string
+          telefone: string | null
           uf: string | null
         }
         ComputedFields: never
         Insert: {
+          ano_censo?: number | null
+          bairro?: string | null
+          categoria_privada?: string | null
+          cep?: string | null
+          cnpj_escola?: string | null
+          cnpj_mantenedora?: string | null
           codigo_inep?: string | null
+          complemento?: string | null
           criado_em?: string
           criado_por?: string | null
+          dependencia_adm?: string | null
+          distrito?: string | null
+          email?: string | null
+          enriquecido_em?: string | null
           id?: string
+          logradouro?: string | null
           municipio: string
           nome: string
+          numero?: string | null
+          origem?: string
+          porte?: string | null
+          situacao_funcionamento?: string | null
+          status?: string
+          telefone?: string | null
           uf?: string | null
         }
         Update: {
+          ano_censo?: number | null
+          bairro?: string | null
+          categoria_privada?: string | null
+          cep?: string | null
+          cnpj_escola?: string | null
+          cnpj_mantenedora?: string | null
           codigo_inep?: string | null
+          complemento?: string | null
           criado_em?: string
           criado_por?: string | null
+          dependencia_adm?: string | null
+          distrito?: string | null
+          email?: string | null
+          enriquecido_em?: string | null
           id?: string
+          logradouro?: string | null
           municipio?: string
           nome?: string
+          numero?: string | null
+          origem?: string
+          porte?: string | null
+          situacao_funcionamento?: string | null
+          status?: string
+          telefone?: string | null
           uf?: string | null
         }
         Relationships: []
@@ -64,6 +204,80 @@ export type Database = {
           papel?: string
         }
         Relationships: []
+      }
+      professor_preferencias: {
+        Row: {
+          atualizado_em: string
+          nome_assistente: string
+          professor_id: string
+          velocidade: string
+          voz: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          nome_assistente?: string
+          professor_id: string
+          velocidade?: string
+          voz?: string
+        }
+        Update: {
+          atualizado_em?: string
+          nome_assistente?: string
+          professor_id?: string
+          velocidade?: string
+          voz?: string
+        }
+        Relationships: []
+      }
+      turmas: {
+        Row: {
+          ano_letivo: number
+          criado_em: string
+          disciplina: string
+          id: string
+          instituicao_id: string
+          nome: string
+          serie: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ano_letivo: number
+          criado_em?: string
+          disciplina: string
+          id?: string
+          instituicao_id: string
+          nome: string
+          serie: string
+          tenant_id: string
+        }
+        Update: {
+          ano_letivo?: number
+          criado_em?: string
+          disciplina?: string
+          id?: string
+          instituicao_id?: string
+          nome?: string
+          serie?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'turmas_instituicao_id_fkey'
+            columns: ['instituicao_id']
+            isOneToOne: false
+            referencedRelation: 'instituicoes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'turmas_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'professores'
+            referencedColumns: ['id']
+          },
+        ]
       }
       vinculos: {
         Row: {
@@ -113,6 +327,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      buscar_catalogo_inep: {
+        Args: { termo: string }
+        Returns: { codigo_inep: string; nome: string; municipio: string; uf: string }[]
+      }
+      buscar_escolas: {
+        Args: { termo: string }
+        Returns: {
+          id: string
+          nome: string
+          municipio: string
+          uf: string
+          codigo_inep: string
+          origem: string
+        }[]
+      }
       papel_atual: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {

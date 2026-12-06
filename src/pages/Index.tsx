@@ -5,8 +5,10 @@ import { CriarContaScreen } from '@/components/screens/CriarContaScreen'
 import { EscolherEscolaScreen } from '@/components/screens/EscolherEscolaScreen'
 import { InicioScreen } from '@/components/screens/InicioScreen'
 import { PerfilScreen } from '@/components/screens/PerfilScreen'
+import { OnboardingScreen } from '@/components/screens/OnboardingScreen'
+import { temOnboardingConcluido } from '@/services/onboarding'
 
-type ScreenView = 'entrar' | 'criar-conta' | 'escolher-escola' | 'inicio' | 'perfil'
+type ScreenView = 'entrar' | 'criar-conta' | 'escolher-escola' | 'inicio' | 'perfil' | 'onboarding'
 
 export default function Index() {
   const { user, session, loading } = useAuth()
@@ -14,6 +16,7 @@ export default function Index() {
   const [currentScreen, setCurrentScreen] = useState<ScreenView>('entrar')
   const [prefilledEmail, setPrefilledEmail] = useState<string>('')
   const [currentYear, setCurrentYear] = useState<number>(new Date().getFullYear())
+  const [checandoOnboarding, setChecandoOnboarding] = useState(false)
 
   // Handle active session persistence
   useEffect(() => {
@@ -21,14 +24,26 @@ export default function Index() {
       if (session && user) {
         // If logged in, ensure we are not on login or signup screen
         if (currentScreen === 'entrar' || currentScreen === 'criar-conta') {
-          setCurrentScreen('inicio')
+          // Antes de ir ao Início, checa se o onboarding em 3 etapas está pendente
+          setChecandoOnboarding(true)
+          temOnboardingConcluido(user.id, currentYear)
+            .then((concluido) => {
+              setCurrentScreen(concluido ? 'inicio' : 'onboarding')
+            })
+            .catch(() => {
+              setCurrentScreen('inicio')
+            })
+            .finally(() => {
+              setChecandoOnboarding(false)
+            })
         }
       } else {
         // If not logged in, ensure we are not on protected screens
         if (
           currentScreen === 'escolher-escola' ||
           currentScreen === 'inicio' ||
-          currentScreen === 'perfil'
+          currentScreen === 'perfil' ||
+          currentScreen === 'onboarding'
         ) {
           setCurrentScreen('entrar')
         }
@@ -77,6 +92,16 @@ export default function Index() {
           currentYear={currentYear}
           onChangeYear={(y) => setCurrentYear(y)}
           onSuccess={() => {
+            setCurrentScreen('inicio')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+        />
+      )}
+
+      {currentScreen === 'onboarding' && user && (
+        <OnboardingScreen
+          anoAtual={currentYear}
+          onConcluido={() => {
             setCurrentScreen('inicio')
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
