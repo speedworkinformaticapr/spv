@@ -4,8 +4,9 @@ import { EntrarScreen } from '@/components/screens/EntrarScreen'
 import { CriarContaScreen } from '@/components/screens/CriarContaScreen'
 import { EscolherEscolaScreen } from '@/components/screens/EscolherEscolaScreen'
 import { InicioScreen } from '@/components/screens/InicioScreen'
+import { PerfilScreen } from '@/components/screens/PerfilScreen'
 
-type ScreenView = 'entrar' | 'criar-conta' | 'escolher-escola' | 'inicio'
+type ScreenView = 'entrar' | 'criar-conta' | 'escolher-escola' | 'inicio' | 'perfil'
 
 export default function Index() {
   const { user, session, loading } = useAuth()
@@ -24,7 +25,11 @@ export default function Index() {
         }
       } else {
         // If not logged in, ensure we are not on protected screens
-        if (currentScreen === 'escolher-escola' || currentScreen === 'inicio') {
+        if (
+          currentScreen === 'escolher-escola' ||
+          currentScreen === 'inicio' ||
+          currentScreen === 'perfil'
+        ) {
           setCurrentScreen('entrar')
         }
       }
@@ -83,6 +88,20 @@ export default function Index() {
           currentYear={currentYear}
           onGoToEscolherEscola={() => {
             setCurrentScreen('escolher-escola')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+          onGoToPerfil={() => {
+            setCurrentScreen('perfil')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+        />
+      )}
+
+      {currentScreen === 'perfil' && (
+        <PerfilScreen
+          currentYear={currentYear}
+          onVoltar={() => {
+            setCurrentScreen('inicio')
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
         />

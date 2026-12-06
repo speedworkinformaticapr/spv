@@ -5,10 +5,15 @@ import type { Instituicao } from './EscolherEscolaScreen'
 
 interface InicioScreenProps {
   onGoToEscolherEscola: () => void
+  onGoToPerfil: () => void
   currentYear: number
 }
 
-export function InicioScreen({ onGoToEscolherEscola, currentYear }: InicioScreenProps) {
+export function InicioScreen({
+  onGoToEscolherEscola,
+  onGoToPerfil,
+  currentYear,
+}: InicioScreenProps) {
   const { user, professor, signOut, resetPassword } = useAuth()
 
   const modoConsulta = professor?.papel === 'suporte'
@@ -234,6 +239,15 @@ export function InicioScreen({ onGoToEscolherEscola, currentYear }: InicioScreen
 
       {/* Redefinição de senha e utilidades */}
       <footer className="mt-auto pt-6 border-t border-[#E2E8F0] text-center space-y-3">
+        <div>
+          <button
+            type="button"
+            onClick={onGoToPerfil}
+            className="text-sm font-medium text-[#134074] hover:text-[#0B2545] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] rounded px-2 py-1 cursor-pointer"
+          >
+            Meu perfil
+          </button>
+        </div>
         <div>
           <button
             type="button"
