@@ -4,6 +4,30 @@
 import { supabase } from '@/lib/supabase/client'
 import type { TurmaParseada } from '@/lib/turmas-parser'
 
+/** Linha de referencia.catalogo_inep (schema fora do types público). */
+type LinhaCatalogoLocal = Record<
+  | 'ano_censo'
+  | 'bairro'
+  | 'categoria_privada'
+  | 'cep'
+  | 'cnpj_escola'
+  | 'cnpj_mantenedora'
+  | 'codigo_inep'
+  | 'complemento'
+  | 'dependencia_adm'
+  | 'distrito'
+  | 'email'
+  | 'logradouro'
+  | 'municipio'
+  | 'nome'
+  | 'numero'
+  | 'porte'
+  | 'situacao_funcionamento'
+  | 'telefone'
+  | 'uf',
+  string | null
+>
+
 export interface InstituicaoResumo {
   id: string
   nome: string
@@ -79,13 +103,15 @@ export async function importarDoCatalogo(
     .maybeSingle()
   if (existente) return existente.id
 
-  // 2. Busca a linha completa no catálogo para copiar os dados oficiais
-  const { data: catalogo } = await supabase
-    .schema('referencia')
-    .from('catalogo_inep')
+  // 2. Busca a linha completa no catálogo para copiar os dados oficiais.
+  // Cast para o tipo da linha do catálogo: o schema referencia/catalogo_inep
+  // não está tipado em supabase types (client com Database público só).
+  const { data: catalogo } = (await supabase
+    .schema('referencia' as 'public')
+    .from('catalogo_inep' as 'instituicoes')
     .select('*')
     .eq('codigo_inep', item.codigo_inep)
-    .maybeSingle()
+    .maybeSingle()) as unknown as { data: LinhaCatalogoLocal | null }
 
   if (catalogo) {
     const { error: insertError } = await supabase.from('instituicoes').upsert(
@@ -94,8 +120,8 @@ export async function importarDoCatalogo(
         municipio: catalogo.municipio,
         uf: catalogo.uf,
         codigo_inep: catalogo.codigo_inep,
-        ano_censo: catalogo.ano_censo,
-        cep: catalogo.cep,
+        ano_censo: catalogo.ano_censo as unknown as number,
+        cep: (catalogo as unknown as { cep?: string | null }).cep ?? null,
         logradouro: catalogo.logradouro,
         numero: catalogo.numero,
         complemento: catalogo.complemento,

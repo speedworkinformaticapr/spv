@@ -248,6 +248,47 @@ export type Database = {
     Views: {
       [_ in never]: never
     }
+    // Manual addition (never regenerate this file): schema "referencia"
+    // holds the INEP catalog, added by hand in migration 0.0.11/0.0.14.
+    referencia: {
+      Tables: {
+        catalogo_inep: {
+          Row: {
+            ano_censo: string | null
+            bairro: string | null
+            categoria_privada: string | null
+            cnpj_escola: string | null
+            cnpj_mantenedora: string | null
+            codigo_inep: string
+            complemento: string | null
+            dependencia_adm: string | null
+            distrito: string | null
+            email: string | null
+            logradouro: string | null
+            municipio: string
+            nome: string
+            numero: string | null
+            porte: string | null
+            situacao_funcionamento: string | null
+            telefone: string | null
+            uf: string | null
+          }
+          Relationships: []
+        }
+      }
+      Views: {
+        [_ in never]: never
+      }
+      Functions: {
+        [_ in never]: never
+      }
+      Enums: {
+        [_ in never]: never
+      }
+      CompositeTypes: {
+        [_ in never]: never
+      }
+    }
     Functions: {
       buscar_catalogo_inep: {
         Args: { termo: string }
@@ -315,91 +356,6 @@ export type Database = {
           inseridas: number
         }[]
       }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-  referencia: {
-    Tables: {
-      catalogo_inep: {
-        Row: {
-          codigo_inep: string
-          nome: string
-          municipio: string
-          uf: string
-          cep: string | null
-          logradouro: string | null
-          numero: string | null
-          bairro: string | null
-          complemento: string | null
-          distrito: string | null
-          telefone: string | null
-          email: string | null
-          dependencia_adm: string | null
-          situacao_funcionamento: string | null
-          categoria_privada: string | null
-          porte: string | null
-          cnpj_escola: string | null
-          cnpj_mantenedora: string | null
-          ano_censo: number | null
-          atualizado_em: string
-        }
-        Insert: {
-          codigo_inep: string
-          nome: string
-          municipio: string
-          uf: string
-          cep?: string | null
-          logradouro?: string | null
-          numero?: string | null
-          bairro?: string | null
-          complemento?: string | null
-          distrito?: string | null
-          telefone?: string | null
-          email?: string | null
-          dependencia_adm?: string | null
-          situacao_funcionamento?: string | null
-          categoria_privada?: string | null
-          porte?: string | null
-          cnpj_escola?: string | null
-          cnpj_mantenedora?: string | null
-          ano_censo?: number | null
-          atualizado_em?: string
-        }
-        Update: {
-          codigo_inep?: string
-          nome?: string
-          municipio?: string
-          uf?: string
-          cep?: string | null
-          logradouro?: string | null
-          numero?: string | null
-          bairro?: string | null
-          complemento?: string | null
-          distrito?: string | null
-          telefone?: string | null
-          email?: string | null
-          dependencia_adm?: string | null
-          situacao_funcionamento?: string | null
-          categoria_privada?: string | null
-          porte?: string | null
-          cnpj_escola?: string | null
-          cnpj_mantenedora?: string | null
-          ano_censo?: number | null
-          atualizado_em?: string
-        }
-        Relationships: []
-      }
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      [_ in never]: never
     }
     Enums: {
       [_ in never]: never

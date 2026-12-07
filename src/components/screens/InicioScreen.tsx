@@ -9,6 +9,7 @@ interface InicioScreenProps {
   currentYear: number
   onGoToImportarInep?: () => void
   onGoToConsultaInep?: () => void
+  onGoToTurmasDisciplinas?: () => void
 }
 
 export function InicioScreen({
@@ -16,6 +17,7 @@ export function InicioScreen({
   onGoToPerfil,
   onGoToImportarInep,
   onGoToConsultaInep,
+  onGoToTurmasDisciplinas,
   currentYear,
 }: InicioScreenProps) {
   const { user, professor, signOut, resetPassword } = useAuth()
@@ -271,6 +273,15 @@ export function InicioScreen({
             </button>
           </div>
         )}
+        <div>
+          <button
+            type="button"
+            onClick={() => onGoToTurmasDisciplinas?.()}
+            className="text-sm font-medium text-[#134074] hover:text-[#0B2545] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] rounded px-2 py-1 cursor-pointer"
+          >
+            Turmas e disciplinas
+          </button>
+        </div>
         <div>
           <button
             type="button"

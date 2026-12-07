@@ -35,14 +35,19 @@ export async function listarCodigosCatalogo(): Promise<Set<string>> {
   let de = 0
   // Loop de paginação: range de até 50k por chamada
   for (;;) {
-    const { data, error } = await supabase
-      .schema('referencia')
-      .from('catalogo_inep')
+    // Cast manual: o schema referencia/catalogo_inep não está no types
+    // público do cliente supabase (client criado com Database de public só).
+    const { data, error } = (await supabase
+      .schema('referencia' as 'public')
+      .from('catalogo_inep' as 'instituicoes')
       .select('codigo_inep')
-      .range(de, de + TAMANHO_PAGINA - 1)
+      .range(de, de + TAMANHO_PAGINA - 1)) as unknown as {
+      data: Array<{ codigo_inep: string }> | null
+      error: { message: string } | null
+    }
     if (error) throw error
     if (!data || data.length === 0) break
-    for (const r of data as Array<{ codigo_inep: string }>) codigos.add(r.codigo_inep.trim())
+    for (const r of data) codigos.add(r.codigo_inep.trim())
     if (data.length < TAMANHO_PAGINA) break
     de += TAMANHO_PAGINA
   }
