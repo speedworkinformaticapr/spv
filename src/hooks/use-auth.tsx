@@ -22,6 +22,8 @@ interface AuthContextType {
   session: Session | null
   loading: boolean
   professor: ProfessorProfile | null
+  /** True depois da primeira tentativa de carregar o papel em professores. */
+  perfilCarregado: boolean
   refreshProfessor: () => Promise<ProfessorProfile | null>
   signUp: (
     email: string,
@@ -47,6 +49,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [professor, setProfessor] = useState<ProfessorProfile | null>(null)
+  const [perfilCarregado, setPerfilCarregado] = useState(false)
 
   const fetchProfessor = async (
     userId: string,
@@ -87,6 +90,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch (err) {
       console.warn('Exceção ao buscar professor:', err)
       return null
+    } finally {
+      setPerfilCarregado(true)
     }
   }
 
@@ -189,6 +194,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         session,
         loading,
         professor,
+        perfilCarregado,
         refreshProfessor,
         signUp,
         signIn,

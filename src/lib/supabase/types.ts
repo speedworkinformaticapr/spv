@@ -299,71 +299,71 @@ export type Database = {
     Tables: {
       catalogo_inep: {
         Row: {
-          ano_censo: number | null
-          bairro: string | null
-          categoria_privada: string | null
-          cep: string | null
-          cnpj_escola: string | null
-          cnpj_mantenedora: string | null
           codigo_inep: string
-          complemento: string | null
-          dependencia_adm: string | null
-          distrito: string | null
-          email: string | null
-          importado_em: string
-          logradouro: string | null
-          municipio: string
           nome: string
+          cep: string | null
+          logradouro: string | null
           numero: string | null
+          complemento: string | null
+          bairro: string | null
+          distrito: string | null
+          municipio: string
+          uf: string
+          telefone: string | null
+          email: string | null
+          dependencia_adm: string | null
+          categoria_privada: string | null
           porte: string | null
           situacao_funcionamento: string | null
-          telefone: string | null
-          uf: string
+          cnpj_escola: string | null
+          cnpj_mantenedora: string | null
+          ano_censo: number | null
+          importado_em: string
         }
         ComputedFields: never
         Insert: {
-          ano_censo?: number | null
-          bairro?: string | null
-          categoria_privada?: string | null
-          cep?: string | null
-          cnpj_escola?: string | null
-          cnpj_mantenedora?: string | null
           codigo_inep: string
-          complemento?: string | null
-          dependencia_adm?: string | null
-          distrito?: string | null
-          email?: string | null
-          importado_em?: string
-          logradouro?: string | null
-          municipio: string
           nome: string
+          cep?: string | null
+          logradouro?: string | null
           numero?: string | null
+          complemento?: string | null
+          bairro?: string | null
+          distrito?: string | null
+          municipio: string
+          uf: string
+          telefone?: string | null
+          email?: string | null
+          dependencia_adm?: string | null
+          categoria_privada?: string | null
           porte?: string | null
           situacao_funcionamento?: string | null
-          telefone?: string | null
-          uf: string
+          cnpj_escola?: string | null
+          cnpj_mantenedora?: string | null
+          ano_censo?: number | null
+          importado_em?: string
         }
         Update: {
-          ano_censo?: number | null
-          bairro?: string | null
-          categoria_privada?: string | null
-          cep?: string | null
-          cnpj_escola?: string | null
-          cnpj_mantenedora?: string | null
           codigo_inep?: string
-          complemento?: string | null
-          dependencia_adm?: string | null
-          distrito?: string | null
-          email?: string | null
-          importado_em?: string
-          logradouro?: string | null
-          municipio?: string
           nome?: string
+          cep?: string | null
+          logradouro?: string | null
           numero?: string | null
+          complemento?: string | null
+          bairro?: string | null
+          distrito?: string | null
+          municipio?: string
+          uf?: string
+          telefone?: string | null
+          email?: string | null
+          dependencia_adm?: string | null
+          categoria_privada?: string | null
           porte?: string | null
           situacao_funcionamento?: string | null
-          telefone?: string | null
-          uf?: string
+          cnpj_escola?: string | null
+          cnpj_mantenedora?: string | null
+          ano_censo?: number | null
+          importado_em?: string
         }
         Relationships: []
       }

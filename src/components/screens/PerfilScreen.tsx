@@ -34,11 +34,13 @@ export function PerfilScreen({ onVoltar, currentYear }: PerfilScreenProps) {
   const email = professor?.email || user?.email || ''
   const nome = professor?.nome || (user?.user_metadata?.nome as string | undefined) || '—'
   const papel = professor?.papel ?? 'professor'
+  // Escola é conceito do professor: master, admin e suporte não veem o campo.
+  const isProfessor = papel === 'professor'
 
   useEffect(() => {
     let ativo = true
     const carregarVinculo = async () => {
-      if (!user) {
+      if (!user || !isProfessor) {
         setLoadingVinculo(false)
         return
       }
@@ -92,7 +94,7 @@ export function PerfilScreen({ onVoltar, currentYear }: PerfilScreenProps) {
     return () => {
       ativo = false
     }
-  }, [user, currentYear])
+  }, [user, currentYear, isProfessor])
 
   const handleTrocarSenha = async () => {
     if (!email) {
@@ -159,21 +161,23 @@ export function PerfilScreen({ onVoltar, currentYear }: PerfilScreenProps) {
             <dt className="text-sm font-semibold text-[#475569]">Papel</dt>
             <dd className="text-base text-[#0B2545]">{ROTULO_PAPEL[papel]}</dd>
           </div>
-          <div>
-            <dt className="text-sm font-semibold text-[#475569]">Escola</dt>
-            <dd className="text-base text-[#0B2545]">
-              {loadingVinculo
-                ? 'Carregando…'
-                : vinculo
-                  ? `${vinculo.nomeEscola}${vinculo.municipio ? ` — ${vinculo.municipio}` : ''}${vinculo.uf ? ` - ${vinculo.uf}` : ''}`
-                  : 'Nenhuma escola vinculada'}
-            </dd>
-            {!loadingVinculo && vinculo && vinculo.anoLetivo !== currentYear && (
-              <dd className="mt-1 text-sm text-[#92400E]">
-                Vínculo do ano letivo {vinculo.anoLetivo} (não há vínculo em {currentYear}).
+          {isProfessor && (
+            <div>
+              <dt className="text-sm font-semibold text-[#475569]">Escola</dt>
+              <dd className="text-base text-[#0B2545]">
+                {loadingVinculo
+                  ? 'Carregando…'
+                  : vinculo
+                    ? `${vinculo.nomeEscola}${vinculo.municipio ? ` — ${vinculo.municipio}` : ''}${vinculo.uf ? ` - ${vinculo.uf}` : ''}`
+                    : 'Nenhuma escola vinculada'}
               </dd>
-            )}
-          </div>
+              {!loadingVinculo && vinculo && vinculo.anoLetivo !== currentYear && (
+                <dd className="mt-1 text-sm text-[#92400E]">
+                  Vínculo do ano letivo {vinculo.anoLetivo} (não há vínculo em {currentYear}).
+                </dd>
+              )}
+            </div>
+          )}
         </dl>
       </section>
 

@@ -19,7 +19,7 @@ type ScreenView =
   | 'importar-inep'
 
 export default function Index() {
-  const { user, session, loading } = useAuth()
+  const { user, session, loading, professor, perfilCarregado } = useAuth()
 
   const [currentScreen, setCurrentScreen] = useState<ScreenView>('entrar')
   const [prefilledEmail, setPrefilledEmail] = useState<string>('')
@@ -32,18 +32,26 @@ export default function Index() {
       if (session && user) {
         // If logged in, ensure we are not on login or signup screen
         if (currentScreen === 'entrar' || currentScreen === 'criar-conta') {
-          // Antes de ir ao Início, checa se o onboarding em 3 etapas está pendente
-          setChecandoOnboarding(true)
-          temOnboardingConcluido(user.id, currentYear)
-            .then((concluido) => {
-              setCurrentScreen(concluido ? 'inicio' : 'onboarding')
-            })
-            .catch(() => {
-              setCurrentScreen('inicio')
-            })
-            .finally(() => {
-              setChecandoOnboarding(false)
-            })
+          // O onboarding em 3 etapas é conceito do papel professor.
+          // Master, admin e suporte vão direto para a tela Início,
+          // sem exigir vínculo com escola.
+          if (professor && professor.papel !== 'professor') {
+            setCurrentScreen('inicio')
+          } else if (perfilCarregado) {
+            // Papel professor (ou papel ainda não identificado): aplica o
+            // fluxo atual — checa se o onboarding está pendente.
+            setChecandoOnboarding(true)
+            temOnboardingConcluido(user.id, currentYear)
+              .then((concluido) => {
+                setCurrentScreen(concluido ? 'inicio' : 'onboarding')
+              })
+              .catch(() => {
+                setCurrentScreen('inicio')
+              })
+              .finally(() => {
+                setChecandoOnboarding(false)
+              })
+          }
         }
       } else {
         // If not logged in, ensure we are not on protected screens
@@ -58,10 +66,12 @@ export default function Index() {
         }
       }
     }
-  }, [loading, session, user, currentScreen])
+  }, [loading, session, user, currentScreen, professor, perfilCarregado])
 
-  // Loading state while Supabase checks persisted session in localStorage
-  if (loading) {
+  // Loading state while Supabase checks persisted session in localStorage,
+  // ou enquanto o papel do usuário ainda não chegou do banco (a decisão
+  // entre onboarding e Início depende do papel).
+  if (loading || (session && user && !perfilCarregado)) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] text-center">
         <p className="text-base font-semibold text-[#0B2545]">Carregando spv.ia.br…</p>
@@ -79,8 +89,10 @@ export default function Index() {
             setCurrentScreen('criar-conta')
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
+          // O destino após o login (Início ou onboarding) é decidido pelo
+          // useEffect acima, que considera o papel do usuário — aqui não
+          // navegamos direto para não pular a decisão.
           onSuccess={() => {
-            setCurrentScreen('inicio')
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
         />

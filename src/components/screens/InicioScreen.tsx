@@ -20,6 +20,9 @@ export function InicioScreen({
 
   const modoConsulta = professor?.papel === 'suporte'
   const isMaster = professor?.papel === 'master'
+  // Escola é conceito do professor: master, admin e suporte não veem
+  // vínculo escolar nem botões como "Trocar de escola".
+  const isProfessor = (professor?.papel ?? 'professor') === 'professor'
 
   const [escolaAtual, setEscolaAtual] = useState<Instituicao | null>(null)
   const [loadingVinculo, setLoadingVinculo] = useState(true)
@@ -32,7 +35,7 @@ export function InicioScreen({
   useEffect(() => {
     let isMounted = true
     const fetchCurrentVinculo = async () => {
-      if (!user) {
+      if (!user || !isProfessor) {
         setLoadingVinculo(false)
         return
       }
@@ -71,7 +74,7 @@ export function InicioScreen({
     return () => {
       isMounted = false
     }
-  }, [user, currentYear])
+  }, [user, currentYear, isProfessor])
 
   const handleSignOut = async () => {
     setSigningOut(true)
@@ -175,53 +178,55 @@ export function InicioScreen({
         </div>
       )}
 
-      {/* Cartão de Vínculo Atual */}
-      <section
-        aria-labelledby="vinculo-heading"
-        className="mb-6 p-4 bg-white border border-[#CBD5E1] rounded-lg"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
-              Ano Letivo {currentYear}
-            </span>
-            <h2 id="vinculo-heading" className="text-lg font-bold text-[#0B2545] mt-1 truncate">
-              {loadingVinculo
-                ? 'Carregando escola…'
-                : escolaAtual
-                  ? escolaAtual.nome
-                  : 'Nenhum vínculo neste ano'}
-            </h2>
-            {escolaAtual && (
-              <p className="text-sm text-[#475569] mt-0.5">
-                {escolaAtual.municipio}
-                {escolaAtual.uf ? ` - ${escolaAtual.uf}` : ''}
+      {/* Cartão de Vínculo Atual (somente para o papel professor) */}
+      {isProfessor && (
+        <section
+          aria-labelledby="vinculo-heading"
+          className="mb-6 p-4 bg-white border border-[#CBD5E1] rounded-lg"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                Ano Letivo {currentYear}
+              </span>
+              <h2 id="vinculo-heading" className="text-lg font-bold text-[#0B2545] mt-1 truncate">
+                {loadingVinculo
+                  ? 'Carregando escola…'
+                  : escolaAtual
+                    ? escolaAtual.nome
+                    : 'Nenhum vínculo neste ano'}
+              </h2>
+              {escolaAtual && (
+                <p className="text-sm text-[#475569] mt-0.5">
+                  {escolaAtual.municipio}
+                  {escolaAtual.uf ? ` - ${escolaAtual.uf}` : ''}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {!loadingVinculo && !escolaAtual && (
+            <div className="mt-3 p-3 bg-[#FFFBEB] border border-[#FDE68A] rounded-md">
+              <p className="text-sm text-[#92400E]">
+                Você ainda não tem vínculo cadastrado para o ano de {currentYear}. Vincule sua
+                escola para continuar.
               </p>
+            </div>
+          )}
+
+          <div className="mt-4 pt-3 border-t border-[#E2E8F0]">
+            {!modoConsulta && (
+              <button
+                type="button"
+                onClick={onGoToEscolherEscola}
+                className="w-full min-h-[44px] px-4 py-2 text-sm font-semibold text-[#0B2545] bg-[#EEF4FF] hover:bg-[#E0ECFF] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] cursor-pointer transition-colors"
+              >
+                {escolaAtual ? 'Trocar de escola' : 'Escolher escola'}
+              </button>
             )}
           </div>
-        </div>
-
-        {!loadingVinculo && !escolaAtual && (
-          <div className="mt-3 p-3 bg-[#FFFBEB] border border-[#FDE68A] rounded-md">
-            <p className="text-sm text-[#92400E]">
-              Você ainda não tem vínculo cadastrado para o ano de {currentYear}. Vincule sua escola
-              para continuar.
-            </p>
-          </div>
-        )}
-
-        <div className="mt-4 pt-3 border-t border-[#E2E8F0]">
-          {!modoConsulta && (
-            <button
-              type="button"
-              onClick={onGoToEscolherEscola}
-              className="w-full min-h-[44px] px-4 py-2 text-sm font-semibold text-[#0B2545] bg-[#EEF4FF] hover:bg-[#E0ECFF] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] cursor-pointer transition-colors"
-            >
-              {escolaAtual ? 'Trocar de escola' : 'Escolher escola'}
-            </button>
-          )}
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Área da Assistente de Voz (Placeholder informativo requerido) */}
       <section
