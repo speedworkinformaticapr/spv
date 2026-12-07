@@ -7,16 +7,19 @@ interface InicioScreenProps {
   onGoToEscolherEscola: () => void
   onGoToPerfil: () => void
   currentYear: number
+  onGoToImportarInep?: () => void
 }
 
 export function InicioScreen({
   onGoToEscolherEscola,
   onGoToPerfil,
+  onGoToImportarInep,
   currentYear,
 }: InicioScreenProps) {
   const { user, professor, signOut, resetPassword } = useAuth()
 
   const modoConsulta = professor?.papel === 'suporte'
+  const isMaster = professor?.papel === 'master'
 
   const [escolaAtual, setEscolaAtual] = useState<Instituicao | null>(null)
   const [loadingVinculo, setLoadingVinculo] = useState(true)
@@ -239,6 +242,17 @@ export function InicioScreen({
 
       {/* Redefinição de senha e utilidades */}
       <footer className="mt-auto pt-6 border-t border-[#E2E8F0] text-center space-y-3">
+        {isMaster && onGoToImportarInep && (
+          <div>
+            <button
+              type="button"
+              onClick={onGoToImportarInep}
+              className="text-sm font-medium text-[#134074] hover:text-[#0B2545] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B2545] rounded px-2 py-1 cursor-pointer"
+            >
+              Importar catálogo INEP
+            </button>
+          </div>
+        )}
         <div>
           <button
             type="button"

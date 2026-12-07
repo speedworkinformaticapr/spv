@@ -3,6 +3,7 @@
 // (truncar_catalogo_inep, upsert_catalogo_inep, contar_catalogo_inep).
 
 import { supabase } from '@/lib/supabase/client'
+import type { Json } from '@/lib/supabase/types'
 import type { LinhaCatalogo } from '@/lib/csv-inep'
 
 export interface ProgressoImportacao {
@@ -59,7 +60,7 @@ async function gravarLote(
   linhas: LinhaCatalogo[],
 ): Promise<{ inseridas: number; atualizadas: number }> {
   const { data, error } = await supabase.rpc('upsert_catalogo_inep', {
-    lote: linhas as unknown as unknown[],
+    lote: linhas as unknown as Json,
   })
   if (error) throw error
   const resultado = (

@@ -269,8 +269,110 @@ export type Database = {
           uf: string
         }[]
       }
+      contar_catalogo_inep: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       normaliza_busca: { Args: { texto: string }; Returns: string }
       papel_atual: { Args: Record<PropertyKey, never>; Returns: string }
+      papel_professor: { Args: { p_uid: string }; Returns: string }
+      truncar_catalogo_inep: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      upsert_catalogo_inep: {
+        Args: { lote: Json }
+        Returns: {
+          atualizadas: number
+          inseridas: number
+        }[]
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  referencia: {
+    Tables: {
+      catalogo_inep: {
+        Row: {
+          ano_censo: number | null
+          bairro: string | null
+          categoria_privada: string | null
+          cep: string | null
+          cnpj_escola: string | null
+          cnpj_mantenedora: string | null
+          codigo_inep: string
+          complemento: string | null
+          dependencia_adm: string | null
+          distrito: string | null
+          email: string | null
+          importado_em: string
+          logradouro: string | null
+          municipio: string
+          nome: string
+          numero: string | null
+          porte: string | null
+          situacao_funcionamento: string | null
+          telefone: string | null
+          uf: string
+        }
+        ComputedFields: never
+        Insert: {
+          ano_censo?: number | null
+          bairro?: string | null
+          categoria_privada?: string | null
+          cep?: string | null
+          cnpj_escola?: string | null
+          cnpj_mantenedora?: string | null
+          codigo_inep: string
+          complemento?: string | null
+          dependencia_adm?: string | null
+          distrito?: string | null
+          email?: string | null
+          importado_em?: string
+          logradouro?: string | null
+          municipio: string
+          nome: string
+          numero?: string | null
+          porte?: string | null
+          situacao_funcionamento?: string | null
+          telefone?: string | null
+          uf: string
+        }
+        Update: {
+          ano_censo?: number | null
+          bairro?: string | null
+          categoria_privada?: string | null
+          cep?: string | null
+          cnpj_escola?: string | null
+          cnpj_mantenedora?: string | null
+          codigo_inep?: string
+          complemento?: string | null
+          dependencia_adm?: string | null
+          distrito?: string | null
+          email?: string | null
+          importado_em?: string
+          logradouro?: string | null
+          municipio?: string
+          nome?: string
+          numero?: string | null
+          porte?: string | null
+          situacao_funcionamento?: string | null
+          telefone?: string | null
+          uf?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
     }
     Enums: {
       [_ in never]: never

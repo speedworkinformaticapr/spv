@@ -56,6 +56,29 @@ export function ImportarInepScreen({ onVoltar }: ImportarInepScreenProps) {
   const inputArquivoId = useId()
   const [nomeArquivo, setNomeArquivo] = useState<string | null>(null)
 
+  // Carrega o catálogo atual e os códigos já existentes ao abrir a tela.
+  // Hooks devem ser chamados incondicionalmente: a condição de acesso fica DENTRO do efeito.
+  useEffect(() => {
+    if (!isMaster) return
+    let ativo = true
+    setCarregando(true)
+    Promise.all([contarCatalogo(), listarCodigosCatalogo()])
+      .then(([contagem, codigos]) => {
+        if (!ativo) return
+        setCatalogoAtual(contagem)
+        setCodigosExistentes(codigos)
+      })
+      .catch(() => {
+        if (ativo) setErro('Não foi possível ler o catálogo atual. Tente novamente.')
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false)
+      })
+    return () => {
+      ativo = false
+    }
+  }, [isMaster])
+
   // Guarda: se não é master, recusa com mensagem clara
   if (!isMaster) {
     return (
@@ -75,27 +98,6 @@ export function ImportarInepScreen({ onVoltar }: ImportarInepScreenProps) {
       </div>
     )
   }
-
-  // Carrega o catálogo atual e os códigos já existentes ao abrir a tela
-  useEffect(() => {
-    let ativo = true
-    setCarregando(true)
-    Promise.all([contarCatalogo(), listarCodigosCatalogo()])
-      .then(([contagem, codigos]) => {
-        if (!ativo) return
-        setCatalogoAtual(contagem)
-        setCodigosExistentes(codigos)
-      })
-      .catch(() => {
-        if (ativo) setErro('Não foi possível ler o catálogo atual. Tente novamente.')
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false)
-      })
-    return () => {
-      ativo = false
-    }
-  }, [])
 
   const processarArquivo = async (arquivo: File) => {
     setErro(null)
