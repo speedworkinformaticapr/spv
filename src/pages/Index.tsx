@@ -6,9 +6,17 @@ import { EscolherEscolaScreen } from '@/components/screens/EscolherEscolaScreen'
 import { InicioScreen } from '@/components/screens/InicioScreen'
 import { PerfilScreen } from '@/components/screens/PerfilScreen'
 import { OnboardingScreen } from '@/components/screens/OnboardingScreen'
+import { ImportarInepScreen } from '@/components/screens/ImportarInepScreen'
 import { temOnboardingConcluido } from '@/services/onboarding'
 
-type ScreenView = 'entrar' | 'criar-conta' | 'escolher-escola' | 'inicio' | 'perfil' | 'onboarding'
+type ScreenView =
+  | 'entrar'
+  | 'criar-conta'
+  | 'escolher-escola'
+  | 'inicio'
+  | 'perfil'
+  | 'onboarding'
+  | 'importar-inep'
 
 export default function Index() {
   const { user, session, loading } = useAuth()
@@ -43,7 +51,8 @@ export default function Index() {
           currentScreen === 'escolher-escola' ||
           currentScreen === 'inicio' ||
           currentScreen === 'perfil' ||
-          currentScreen === 'onboarding'
+          currentScreen === 'onboarding' ||
+          currentScreen === 'importar-inep'
         ) {
           setCurrentScreen('entrar')
         }
@@ -117,6 +126,19 @@ export default function Index() {
           }}
           onGoToPerfil={() => {
             setCurrentScreen('perfil')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+          onGoToImportarInep={() => {
+            setCurrentScreen('importar-inep')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+        />
+      )}
+
+      {currentScreen === 'importar-inep' && (
+        <ImportarInepScreen
+          onVoltar={() => {
+            setCurrentScreen('inicio')
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
         />
