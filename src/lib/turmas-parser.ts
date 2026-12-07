@@ -125,13 +125,139 @@ function extrairQuantidade(frase: string): number | null {
   return null
 }
 
+// ------------------------------------------------------------------
+// Pares série + letra espalhados na frase:
+// "6º A, 6º B, 7º A, 7º B, 8º A", "6ª B", "9º ano C", "6o A", "8A".
+// ------------------------------------------------------------------
+
+interface ParSerieLetra {
+  serie: string
+  nome: string
+}
+
+// A letra do par não pode estar colada a outra letra ("6º Ano" não é turma A
+// de série 6? — evita falso positivo) nem seguida de intervalo ("7º ano A ao
+// F" é sequência, não o par "7º A").
+
+const NAO_LETRA = '(?![a-zà-ú])(?!\\s*(?:ao|ate)\\b)'
+// Exige marcador ordinal ("6º", "6ª", "6°", "6o") antes da letra. O "o"
+// solto não pode estar colado a outra letra, para não casar com "ou"
+// ("2 ou 3 turmas" não pode virar uma turma "U").
+const RE_PAR_MARCADO = new RegExp(
+  `(\\d{1,2})\\s*(?:[ºª°]|o(?![a-zà-ú]))\\s*(?:\\bano\\b|\\bserie\\b|s[ée]rie)?\\s*(?:[-–—]\\s*)?([A-Za-z])${NAO_LETRA}`,
+  'gi',
+)
+// Exige a palavra "ano"/"série": "9 ano C", "3ª série B".
+const RE_PAR_ANO = new RegExp(
+  `(\\d{1,2})\\s*(?:\\bano\\b|\\bserie\\b|s[ée]rie)\\s*(?:[-–—]\\s*)?([A-Za-z])${NAO_LETRA}`,
+  'gi',
+)
+// Sem marcador: só aceita letra MAIÚSCULA ("6 A", "6A"), para não confundir
+// com trechos como "de 6 a 8 alunos".
+const RE_PAR_SIMPLES = new RegExp(`(\\d{1,2})\\s*[-–—]?\\s*([A-Z])(?![A-Za-z])${NAO_LETRA}`, 'g')
+// Uma série com várias letras ligadas por "e" ou vírgula, sem intervalo:
+// "6º ano A e B", "7ª série A, B e C".
+const RE_PAR_GRUPO = new RegExp(
+  `(\\d{1,2})\\s*(?:[ºª°]|o(?![a-zà-ú]))?\\s*(?:\\bano\\b|\\bserie\\b|s[ée]rie)?\\s+([A-Za-z](?:\\s*[,;]?\\s*e\\s+|\\s*[,;]\\s*)+[A-Za-z])${NAO_LETRA}`,
+  'gi',
+)
+
+function serieDoPar(numero: string, trecho: string): string {
+  const tn = normalizar(trecho)
+  if (tn.includes('serie') || trecho.includes('ª')) return `${numero}ª série`
+  return `${numero}º ano`
+}
+
+/** Casa um fragmento inteiro como par série+letra ("6º A", "9º ano c"). */
+function parDeFragmentoInteiro(frag: string): ParSerieLetra | null {
+  const t = normalizar(frag).replace(/\s+/g, ' ').trim()
+  const m = t.match(
+    /^(\d{1,2})\s*(?:[ºo°ª]|ano\b|serie\b)?\s*(?:(?:ano|serie)\b\s*)?(?:[-–—]\s*)?([a-z])$/,
+  )
+  if (!m) return null
+  // Sem marcador algum ("6 a") não conta como par neste modo.
+  if (!/[ºo°]|ano|serie/.test(m[0])) return null
+  return { serie: serieDoPar(m[1], frag), nome: m[2].toUpperCase() }
+}
+
+/**
+ * Extrai todos os pares série+letra da frase, na ordem em que aparecem.
+ * Também aceita letras soltas depois de uma série já citada:
+ * "6º ano: A, B, C".
+ */
+export function extrairParesSerieLetra(frase: string): ParSerieLetra[] {
+  const vistos = new Set<string>()
+  const pares: ParSerieLetra[] = []
+  const adicionar = (serie: string, nome: string) => {
+    const chave = `${serie}|${nome}`
+    if (vistos.has(chave)) return
+    vistos.add(chave)
+    pares.push({ serie, nome })
+  }
+
+  for (const re of [RE_PAR_MARCADO, RE_PAR_ANO, RE_PAR_SIMPLES]) {
+    re.lastIndex = 0
+    let m: RegExpExecArray | null
+    while ((m = re.exec(frase)) !== null) {
+      adicionar(serieDoPar(m[1], m[0]), m[2].toUpperCase())
+      if (m.index === re.lastIndex) re.lastIndex += 1
+    }
+  }
+
+  // Letras soltas após uma série já citada
+  let serieCorrente: string | null = null
+  for (const frag of frase.split(/[,;:]|\s+e\s+/i)) {
+    const f = frag.trim()
+    if (!f) continue
+    const parInteiro = parDeFragmentoInteiro(f)
+    if (parInteiro) {
+      adicionar(parInteiro.serie, parInteiro.nome)
+      serieCorrente = parInteiro.serie
+      continue
+    }
+    const mLetra = normalizar(f).match(/^(?:letra\s+)?([a-z])$/)
+    if (mLetra && serieCorrente) {
+      adicionar(serieCorrente, mLetra[1].toUpperCase())
+      continue
+    }
+    const serie = extrairSerie(f)
+    if (serie) serieCorrente = serie
+  }
+
+  // "6º ano A e B" / "7ª série A, B e C" — letras unidas após uma série
+  const paresAntes = pares.length
+  for (const m of frase.matchAll(RE_PAR_GRUPO)) {
+    const serieGrupo = serieDoPar(m[1], m[0])
+    for (const letra of m[2].match(/[A-Za-z]/g) ?? []) {
+      adicionar(serieGrupo, letra.toUpperCase())
+    }
+  }
+  if (paresAntes === 0 && pares.length > 0) return pares
+
+  return pares
+}
+
 /**
  * Interpreta a frase e devolve a lista de turmas.
  * Retorna null quando não consegue interpretar com confiança mínima.
  */
 export function interpretarTurmas(frase: string): TurmaParseada[] | null {
   const t = normalizar(frase)
-  if (!t || !t.includes('turma')) return null
+  if (!t || !t.trim()) return null
+
+  // Pares série + letra ("6º A, 6º B, 7º A") têm prioridade — exceto quando a
+  // frase também fala de "turmas" com intervalo de letras ("A ao F"), formato
+  // antigo que o bloco abaixo já resolve.
+  const temIntervalo = /\b[a-z]\s*(?:ao|ate|a|[-–—])\s*[a-z]\b/.test(t)
+  if (!temIntervalo || !t.includes('turma')) {
+    const pares = extrairParesSerieLetra(frase)
+    if (pares.length > 0) {
+      const disciplina = extrairDisciplina(frase) ?? 'Geral'
+      return pares.map((p) => ({ nome: p.nome, serie: p.serie, disciplina }))
+    }
+  }
+
+  if (!t.includes('turma')) return null
 
   const disciplina = extrairDisciplina(frase)
   const serie = extrairSerie(frase)

@@ -269,37 +269,37 @@ export type Database = {
           uf: string
         }[]
       }
+      consultar_catalogo_inep: {
+        Args: {
+          p_codigo?: string
+          p_municipio?: string
+          p_nome?: string
+          p_pagina?: number
+          p_por_pagina?: number
+          p_uf?: string
+        }
+        Returns: {
+          bairro: string
+          cep: string
+          codigo_inep: string
+          dependencia_adm: string
+          email: string
+          logradouro: string
+          municipio: string
+          nome: string
+          numero: string
+          pagina: number
+          porte: string
+          situacao_funcionamento: string
+          telefone: string
+          total: number
+          total_paginas: number
+          uf: string
+        }[]
+      }
       contar_catalogo_inep: {
         Args: Record<PropertyKey, never>
         Returns: number
-      }
-      consultar_catalogo_inep: {
-        Args: {
-          p_nome?: string | null
-          p_municipio?: string | null
-          p_uf?: string | null
-          p_codigo?: string | null
-          p_pagina?: number | null
-          p_por_pagina?: number | null
-        }
-        Returns: {
-          total: number
-          total_paginas: number
-          pagina: number
-          codigo_inep: string
-          nome: string
-          municipio: string
-          uf: string
-          telefone: string | null
-          dependencia_adm: string | null
-          cep: string | null
-          logradouro: string | null
-          numero: string | null
-          bairro: string | null
-          situacao_funcionamento: string | null
-          porte: string | null
-          email: string | null
-        }[]
       }
       normaliza_busca: { Args: { texto: string }; Returns: string }
       papel_atual: { Args: Record<PropertyKey, never>; Returns: string }
@@ -329,69 +329,68 @@ export type Database = {
         Row: {
           codigo_inep: string
           nome: string
+          municipio: string
+          uf: string
           cep: string | null
           logradouro: string | null
           numero: string | null
-          complemento: string | null
           bairro: string | null
+          complemento: string | null
           distrito: string | null
-          municipio: string
-          uf: string
           telefone: string | null
           email: string | null
           dependencia_adm: string | null
+          situacao_funcionamento: string | null
           categoria_privada: string | null
           porte: string | null
-          situacao_funcionamento: string | null
           cnpj_escola: string | null
           cnpj_mantenedora: string | null
           ano_censo: number | null
-          importado_em: string
+          atualizado_em: string
         }
-        ComputedFields: never
         Insert: {
           codigo_inep: string
           nome: string
+          municipio: string
+          uf: string
           cep?: string | null
           logradouro?: string | null
           numero?: string | null
-          complemento?: string | null
           bairro?: string | null
+          complemento?: string | null
           distrito?: string | null
-          municipio: string
-          uf: string
           telefone?: string | null
           email?: string | null
           dependencia_adm?: string | null
+          situacao_funcionamento?: string | null
           categoria_privada?: string | null
           porte?: string | null
-          situacao_funcionamento?: string | null
           cnpj_escola?: string | null
           cnpj_mantenedora?: string | null
           ano_censo?: number | null
-          importado_em?: string
+          atualizado_em?: string
         }
         Update: {
           codigo_inep?: string
           nome?: string
+          municipio?: string
+          uf?: string
           cep?: string | null
           logradouro?: string | null
           numero?: string | null
-          complemento?: string | null
           bairro?: string | null
+          complemento?: string | null
           distrito?: string | null
-          municipio?: string
-          uf?: string
           telefone?: string | null
           email?: string | null
           dependencia_adm?: string | null
+          situacao_funcionamento?: string | null
           categoria_privada?: string | null
           porte?: string | null
-          situacao_funcionamento?: string | null
           cnpj_escola?: string | null
           cnpj_mantenedora?: string | null
           ano_censo?: number | null
-          importado_em?: string
+          atualizado_em?: string
         }
         Relationships: []
       }
