@@ -10,6 +10,7 @@ import {
 
 interface ImportarInepScreenProps {
   onVoltar: () => void
+  onGoToConsulta?: () => void
 }
 
 type Etapa = 'selecao' | 'resumo' | 'gravando' | 'sucesso' | 'erro'
@@ -30,7 +31,7 @@ function formatarNumero(n: number): string {
   return n.toLocaleString('pt-BR')
 }
 
-export function ImportarInepScreen({ onVoltar }: ImportarInepScreenProps) {
+export function ImportarInepScreen({ onVoltar, onGoToConsulta }: ImportarInepScreenProps) {
   const { user, professor } = useAuth()
 
   const isMaster = professor?.papel === 'master'
@@ -207,6 +208,16 @@ export function ImportarInepScreen({ onVoltar }: ImportarInepScreenProps) {
           <p className="text-2xl font-bold text-[#26D5C5]">
             {carregando ? 'Carregando…' : `${formatarNumero(catalogoAtual)} escolas`}
           </p>
+          {onGoToConsulta && (
+            <button
+              type="button"
+              onClick={onGoToConsulta}
+              disabled={etapa === 'gravando'}
+              className="mt-3 w-full min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-transparent border border-white/[0.08] rounded-[24px] hover:bg-[#2A2A2A] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#26D5C5] cursor-pointer"
+            >
+              Consultar catálogo
+            </button>
+          )}
         </div>
 
         {erro && (

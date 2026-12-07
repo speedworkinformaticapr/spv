@@ -7,6 +7,7 @@ import { InicioScreen } from '@/components/screens/InicioScreen'
 import { PerfilScreen } from '@/components/screens/PerfilScreen'
 import { OnboardingScreen } from '@/components/screens/OnboardingScreen'
 import { ImportarInepScreen } from '@/components/screens/ImportarInepScreen'
+import { ConsultaCatalogoScreen } from '@/components/screens/ConsultaCatalogoScreen'
 import { temOnboardingConcluido } from '@/services/onboarding'
 
 type ScreenView =
@@ -17,6 +18,7 @@ type ScreenView =
   | 'perfil'
   | 'onboarding'
   | 'importar-inep'
+  | 'consulta-inep'
 
 export default function Index() {
   const { user, session, loading, professor, perfilCarregado } = useAuth()
@@ -60,7 +62,8 @@ export default function Index() {
           currentScreen === 'inicio' ||
           currentScreen === 'perfil' ||
           currentScreen === 'onboarding' ||
-          currentScreen === 'importar-inep'
+          currentScreen === 'importar-inep' ||
+          currentScreen === 'consulta-inep'
         ) {
           setCurrentScreen('entrar')
         }
@@ -144,6 +147,10 @@ export default function Index() {
             setCurrentScreen('importar-inep')
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
+          onGoToConsultaInep={() => {
+            setCurrentScreen('consulta-inep')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
         />
       )}
 
@@ -151,6 +158,23 @@ export default function Index() {
         <ImportarInepScreen
           onVoltar={() => {
             setCurrentScreen('inicio')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+          onGoToConsulta={() => {
+            setCurrentScreen('consulta-inep')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+        />
+      )}
+
+      {currentScreen === 'consulta-inep' && (
+        <ConsultaCatalogoScreen
+          onVoltar={() => {
+            setCurrentScreen('inicio')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+          onGoToImportarInep={() => {
+            setCurrentScreen('importar-inep')
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
         />

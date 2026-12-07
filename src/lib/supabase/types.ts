@@ -273,6 +273,34 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      consultar_catalogo_inep: {
+        Args: {
+          p_nome?: string | null
+          p_municipio?: string | null
+          p_uf?: string | null
+          p_codigo?: string | null
+          p_pagina?: number | null
+          p_por_pagina?: number | null
+        }
+        Returns: {
+          total: number
+          total_paginas: number
+          pagina: number
+          codigo_inep: string
+          nome: string
+          municipio: string
+          uf: string
+          telefone: string | null
+          dependencia_adm: string | null
+          cep: string | null
+          logradouro: string | null
+          numero: string | null
+          bairro: string | null
+          situacao_funcionamento: string | null
+          porte: string | null
+          email: string | null
+        }[]
+      }
       normaliza_busca: { Args: { texto: string }; Returns: string }
       papel_atual: { Args: Record<PropertyKey, never>; Returns: string }
       papel_professor: { Args: { p_uid: string }; Returns: string }
