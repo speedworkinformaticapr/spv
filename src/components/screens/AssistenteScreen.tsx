@@ -153,8 +153,14 @@ export function AssistenteScreen({ currentYear, onVoltar }: AssistenteScreenProp
   }, [mensagens, frasesVisiveis])
 
   const contexto = useCallback(
-    (): ContextoAssistente => ({ nomeProfessor, nomeAssistente, escola, turmas }),
-    [nomeProfessor, nomeAssistente, escola, turmas],
+    (): ContextoAssistente => ({
+      nomeProfessor,
+      nomeAssistente,
+      escola,
+      turmas,
+      anoLetivo: currentYear,
+    }),
+    [nomeProfessor, nomeAssistente, escola, turmas, currentYear],
   )
 
   const parar = useCallback(() => {
@@ -202,7 +208,8 @@ export function AssistenteScreen({ currentYear, onVoltar }: AssistenteScreenProp
     setMensagens((m) => [...m, { id: proximoId.current++, autor: 'professor', texto: limpa }])
     setEstado('pensando')
     try {
-      const resposta = await responder(limpa, contexto())
+      const historico = mensagens.slice(1).map((m) => ({ autor: m.autor, texto: m.texto }))
+      const resposta = await responder(limpa, contexto(), historico)
       dizer(resposta)
     } catch {
       setEstado('repouso')
