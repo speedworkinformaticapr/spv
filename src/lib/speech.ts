@@ -12,6 +12,15 @@ export const VELOCIDADES: Record<FalaPreferencias['velocidade'], number> = {
   rapida: 1.35,
 }
 
+/** Tom da voz (pitch do speechSynthesis). */
+export type TomVoz = 'grave' | 'normal' | 'agudo'
+
+export const TONS: Record<TomVoz, number> = {
+  grave: 0.8,
+  normal: 1,
+  agudo: 1.25,
+}
+
 export function speechSynthesisDisponivel(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window
 }
