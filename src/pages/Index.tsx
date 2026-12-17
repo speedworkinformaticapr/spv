@@ -9,6 +9,7 @@ import { OnboardingScreen } from '@/components/screens/OnboardingScreen'
 import { ImportarInepScreen } from '@/components/screens/ImportarInepScreen'
 import { ConsultaCatalogoScreen } from '@/components/screens/ConsultaCatalogoScreen'
 import { TurmasDisciplinasScreen } from '@/components/screens/TurmasDisciplinasScreen'
+import { AssistenteScreen } from '@/components/screens/AssistenteScreen'
 import { temOnboardingConcluido } from '@/services/onboarding'
 
 type ScreenView =
@@ -21,6 +22,7 @@ type ScreenView =
   | 'importar-inep'
   | 'consulta-inep'
   | 'turmas-disciplinas'
+  | 'assistente'
 
 export default function Index() {
   const { user, session, loading, professor, perfilCarregado } = useAuth()
@@ -78,7 +80,8 @@ export default function Index() {
           currentScreen === 'onboarding' ||
           currentScreen === 'importar-inep' ||
           currentScreen === 'consulta-inep' ||
-          currentScreen === 'turmas-disciplinas'
+          currentScreen === 'turmas-disciplinas' ||
+          currentScreen === 'assistente'
         ) {
           setCurrentScreen('entrar')
         }
@@ -168,6 +171,20 @@ export default function Index() {
           }}
           onGoToTurmasDisciplinas={() => {
             setCurrentScreen('turmas-disciplinas')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+          onGoToAssistente={() => {
+            setCurrentScreen('assistente')
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+        />
+      )}
+
+      {currentScreen === 'assistente' && user && (
+        <AssistenteScreen
+          currentYear={currentYear}
+          onVoltar={() => {
+            setCurrentScreen('inicio')
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
         />

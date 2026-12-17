@@ -10,6 +10,7 @@ interface InicioScreenProps {
   onGoToImportarInep?: () => void
   onGoToConsultaInep?: () => void
   onGoToTurmasDisciplinas?: () => void
+  onGoToAssistente?: () => void
 }
 
 export function InicioScreen({
@@ -18,6 +19,7 @@ export function InicioScreen({
   onGoToImportarInep,
   onGoToConsultaInep,
   onGoToTurmasDisciplinas,
+  onGoToAssistente,
   currentYear,
 }: InicioScreenProps) {
   const { user, professor, signOut, resetPassword } = useAuth()
@@ -232,21 +234,30 @@ export function InicioScreen({
         </section>
       )}
 
-      {/* Área da Assistente de Voz (Placeholder informativo requerido) */}
+      {/* Entrada para a assistente de voz */}
       <section
         aria-labelledby="assistente-heading"
-        className="mb-6 p-6 bg-[#F8FAFC] border-2 border-dashed border-[#CBD5E1] rounded-lg text-center"
+        className="mb-6 p-5 rounded-lg bg-[#0D0D0D] text-white flex items-center gap-4"
       >
-        <h2 id="assistente-heading" className="text-base font-bold text-[#0B2545] mb-2">
-          Secretária por Voz
-        </h2>
-        <p className="text-base text-[#134074] font-medium leading-relaxed">
-          Sua assistente por voz aparecerá aqui em breve
-        </p>
-        <p className="mt-2 text-xs text-[#64748B] max-w-xs mx-auto leading-normal">
-          Em breve você poderá ditar notas, planejar aulas e registrar ocorrências diretamente
-          falando pelo celular.
-        </p>
+        <span
+          aria-hidden="true"
+          className="w-14 h-14 shrink-0 rounded-full bg-[radial-gradient(circle,#ffffff_0%,#26D5C5_35%,rgba(38,213,197,0)_70%)] animate-pulse"
+        />
+        <div className="min-w-0 flex-1">
+          <h2 id="assistente-heading" className="text-base font-bold">
+            Secretária por Voz
+          </h2>
+          <p className="text-sm text-[#AAAAAA] leading-snug">
+            Converse com a sua assistente. Ela responde falando.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onGoToAssistente?.()}
+          className="min-h-[44px] px-4 text-sm font-semibold text-[#0D0D0D] bg-[#26D5C5] rounded-[22px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          Abrir
+        </button>
       </section>
 
       {/* Redefinição de senha e utilidades */}
