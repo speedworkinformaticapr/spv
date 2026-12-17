@@ -184,8 +184,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut()
+    // Zera o perfil ANTES de sair: se o signOut falhar, o estado do usuário
+    // anterior já não fica carregado para vazar na próxima conta.
     trocarUsuario(null)
+    const { error } = await supabase.auth.signOut()
     return { error }
   }
 

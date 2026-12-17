@@ -31,8 +31,7 @@ export default function Index() {
   const [checandoOnboarding, setChecandoOnboarding] = useState(false)
 
   // O perfil em memória só vale se for do usuário logado agora.
-  const perfilPronto =
-    !!user && perfilCarregado && (professor === null || professor.id === user.id)
+  const perfilPronto = !!user && perfilCarregado && (professor === null || professor.id === user.id)
 
   // Handle active session persistence
   useEffect(() => {
