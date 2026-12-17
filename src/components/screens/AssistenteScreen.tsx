@@ -3,7 +3,16 @@
 // aparece junto com a voz; digitar silencia a fala; Esc ou ■ interrompe.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, SendHorizontal, Settings2, Square, Volume2, VolumeX } from 'lucide-react'
+import {
+  ArrowLeft,
+  Mic,
+  SendHorizontal,
+  Settings2,
+  Square,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useAuth } from '@/hooks/use-auth'
 import {
@@ -16,6 +25,8 @@ import {
 import { ATALHOS, responder, saudacao, type ContextoAssistente } from '@/services/assistente'
 import { FilaDeFala, quebrarEmFrases, type PreferenciasFala } from '@/lib/fala-fila'
 import { carregarAjustesLocais, salvarAjustesLocais } from '@/lib/preferencias-voz-local'
+import { Gravador, gravacaoDisponivel } from '@/lib/gravador'
+import { transcrever } from '@/services/transcricao'
 import { AjustesVoz } from './assistente/AjustesVoz'
 import { Orbe, type EstadoAssistente } from './assistente/Orbe'
 
@@ -46,6 +57,8 @@ export function AssistenteScreen({ currentYear, onVoltar }: AssistenteScreenProp
     professor?.nome?.split(' ')[0] || user?.user_metadata?.nome?.split(' ')[0] || 'professor'
 
   const fila = useMemo(() => new FilaDeFala(), [])
+  const gravador = useMemo(() => new Gravador(), [])
+  const podeGravar = useMemo(() => gravacaoDisponivel(), [])
   const [nomeAssistente, setNomeAssistente] = useState('Assistente')
   const [prefs, setPrefs] = useState<PreferenciasFala>(PREFS_PADRAO)
   const [escola, setEscola] = useState<InstituicaoResumo | null>(null)
@@ -59,6 +72,9 @@ export function AssistenteScreen({ currentYear, onVoltar }: AssistenteScreenProp
   const [pulso, setPulso] = useState(0)
   const [texto, setTexto] = useState('')
   const [ajustesAbertos, setAjustesAbertos] = useState(false)
+  const [transcrevendo, setTranscrevendo] = useState(false)
+  const [avisoMicrofone, setAvisoMicrofone] = useState<string | null>(null)
+  const [segundos, setSegundos] = useState(0)
   const [somLigado, setSomLigado] = useState(() => {
     try {
       return localStorage.getItem(CHAVE_SOM) !== 'off'
@@ -115,8 +131,22 @@ export function AssistenteScreen({ currentYear, onVoltar }: AssistenteScreenProp
     }
   }, [professorId, currentYear])
 
-  // Para a fala ao sair da tela
-  useEffect(() => () => fila.parar(), [fila])
+  // Para a fala e o microfone ao sair da tela
+  useEffect(
+    () => () => {
+      fila.parar()
+      gravador.cancelar()
+    },
+    [fila, gravador],
+  )
+
+  // Relógio da gravação
+  useEffect(() => {
+    if (estado !== 'ouvindo') return
+    setSegundos(0)
+    const t = window.setInterval(() => setSegundos((s) => s + 1), 1000)
+    return () => window.clearInterval(t)
+  }, [estado])
 
   useEffect(() => {
     fimDaListaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -180,6 +210,52 @@ export function AssistenteScreen({ currentYear, onVoltar }: AssistenteScreenProp
     }
   }
 
+  const terminarGravacao = async () => {
+    const audio = await gravador.parar()
+    if (!audio) {
+      setEstado('repouso')
+      return
+    }
+    setTranscrevendo(true)
+    setEstado('pensando')
+    try {
+      const falado = await transcrever(audio)
+      setTranscrevendo(false)
+      if (!falado) {
+        setEstado('repouso')
+        setAvisoMicrofone('Não ouvi nada. Tente falar mais perto do microfone.')
+        return
+      }
+      setEstado('repouso')
+      await enviar(falado)
+    } catch (e) {
+      setTranscrevendo(false)
+      setEstado('repouso')
+      setAvisoMicrofone(e instanceof Error ? e.message : 'Não consegui ouvir agora.')
+    }
+  }
+
+  const comecarGravacao = async () => {
+    setAvisoMicrofone(null)
+    parar()
+    try {
+      await gravador.iniciar(() => void terminarGravacao())
+      setEstado('ouvindo')
+    } catch (e) {
+      const negado = e instanceof DOMException && e.name === 'NotAllowedError'
+      setAvisoMicrofone(
+        negado
+          ? 'O microfone está bloqueado. Libere o acesso nas permissões do navegador.'
+          : 'Não encontrei um microfone neste aparelho.',
+      )
+    }
+  }
+
+  const cancelarGravacao = () => {
+    gravador.cancelar()
+    setEstado('repouso')
+  }
+
   const alternarSom = () => {
     const novo = !somLigado
     setSomLigado(novo)
@@ -212,11 +288,17 @@ export function AssistenteScreen({ currentYear, onVoltar }: AssistenteScreenProp
   const status =
     estado === 'falando'
       ? 'Falando…'
-      : estado === 'pensando'
-        ? 'Pensando…'
-        : !pronto
-          ? 'Preparando…'
-          : 'Escreva ou toque numa sugestão'
+      : estado === 'ouvindo'
+        ? `Ouvindo… ${segundos}s`
+        : transcrevendo
+          ? 'Entendendo o que você disse…'
+          : estado === 'pensando'
+            ? 'Pensando…'
+            : !pronto
+              ? 'Preparando…'
+              : podeGravar
+                ? 'Toque no microfone, escreva ou use uma sugestão'
+                : 'Escreva ou toque numa sugestão'
 
   return (
     <div className="-mx-5 -my-6 min-h-screen flex flex-col bg-[#0D0D0D] text-white">
@@ -294,6 +376,15 @@ export function AssistenteScreen({ currentYear, onVoltar }: AssistenteScreenProp
         <div ref={fimDaListaRef} />
       </section>
 
+      {avisoMicrofone && (
+        <p
+          role="alert"
+          className="mx-4 mb-2 px-4 py-2.5 text-sm text-amber-200 bg-amber-500/10 border border-amber-400/30 rounded-[14px]"
+        >
+          {avisoMicrofone}
+        </p>
+      )}
+
       {/* Atalhos */}
       <div className="px-4 pb-2 flex gap-2 overflow-x-auto" aria-label="Sugestões">
         {ATALHOS.map((a) => (
@@ -301,7 +392,7 @@ export function AssistenteScreen({ currentYear, onVoltar }: AssistenteScreenProp
             key={a.rotulo}
             type="button"
             onClick={() => void enviar(a.mensagem)}
-            disabled={!pronto || estado === 'pensando'}
+            disabled={!pronto || estado === 'pensando' || estado === 'ouvindo'}
             className="shrink-0 min-h-[40px] px-4 text-sm text-[#DDDDDD] border border-white/[0.12] rounded-full hover:border-[#26D5C5] cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#26D5C5]"
           >
             {a.rotulo}
@@ -317,47 +408,84 @@ export function AssistenteScreen({ currentYear, onVoltar }: AssistenteScreenProp
           void enviar(texto)
         }}
       >
-        <label htmlFor="mensagem-assistente" className="sr-only">
-          Mensagem para a {nomeAssistente}
-        </label>
-        <textarea
-          id="mensagem-assistente"
-          rows={1}
-          value={texto}
-          onChange={(e) => {
-            setTexto(e.target.value)
-            // Começar a digitar silencia a voz, como na Andromeda
-            if (estado === 'falando') parar()
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault()
-              void enviar(texto)
-            } else if (e.key === 'Escape') {
-              parar()
-            }
-          }}
-          placeholder={`Fale com a ${nomeAssistente}…`}
-          className="flex-1 resize-none max-h-32 min-h-[52px] px-4 py-3.5 text-base text-white bg-[#1E1E1E] border border-white/[0.08] rounded-[26px] placeholder:text-[#6E6E6E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#26D5C5]"
-        />
-        {estado === 'falando' ? (
+        {podeGravar && estado !== 'ouvindo' && (
           <button
             type="button"
-            onClick={parar}
-            aria-label="Parar a fala"
-            className="w-[52px] h-[52px] shrink-0 flex items-center justify-center rounded-full border border-[#26D5C5] text-[#26D5C5] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            onClick={() => void comecarGravacao()}
+            disabled={!pronto || estado === 'pensando'}
+            aria-label="Falar pelo microfone"
+            className="w-[52px] h-[52px] shrink-0 flex items-center justify-center rounded-full bg-[#1E1E1E] border border-white/[0.12] text-[#26D5C5] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#26D5C5]"
           >
-            <Square className="w-4 h-4 fill-current" />
+            <Mic className="w-5 h-5" />
           </button>
+        )}
+        {estado === 'ouvindo' ? (
+          <>
+            <button
+              type="button"
+              onClick={cancelarGravacao}
+              aria-label="Cancelar a gravação"
+              className="w-[52px] h-[52px] shrink-0 flex items-center justify-center rounded-full bg-[#1E1E1E] border border-white/[0.12] text-[#CCCCCC] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#26D5C5]"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void terminarGravacao()}
+              className="flex-1 min-h-[52px] px-4 flex items-center justify-center gap-2 text-base font-semibold text-[#0D0D0D] bg-[#26D5C5] rounded-[26px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <span
+                aria-hidden="true"
+                className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse"
+              />
+              Pronto, enviar
+            </button>
+          </>
         ) : (
-          <button
-            type="submit"
-            aria-label="Enviar"
-            disabled={!texto.trim() || estado === 'pensando'}
-            className="w-[52px] h-[52px] shrink-0 flex items-center justify-center rounded-full bg-[#26D5C5] text-[#0D0D0D] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <SendHorizontal className="w-5 h-5" />
-          </button>
+          <>
+            <label htmlFor="mensagem-assistente" className="sr-only">
+              Mensagem para a {nomeAssistente}
+            </label>
+            <textarea
+              id="mensagem-assistente"
+              rows={1}
+              value={texto}
+              onChange={(e) => {
+                setTexto(e.target.value)
+                // Começar a digitar silencia a voz, como na Andromeda
+                if (estado === 'falando') parar()
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  void enviar(texto)
+                } else if (e.key === 'Escape') {
+                  parar()
+                }
+              }}
+              placeholder={`Fale com a ${nomeAssistente}…`}
+              className="flex-1 resize-none max-h-32 min-h-[52px] px-4 py-3.5 text-base text-white bg-[#1E1E1E] border border-white/[0.08] rounded-[26px] placeholder:text-[#6E6E6E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#26D5C5]"
+            />
+            {estado === 'falando' ? (
+              <button
+                type="button"
+                onClick={parar}
+                aria-label="Parar a fala"
+                className="w-[52px] h-[52px] shrink-0 flex items-center justify-center rounded-full border border-[#26D5C5] text-[#26D5C5] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <Square className="w-4 h-4 fill-current" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                aria-label="Enviar"
+                disabled={!texto.trim() || estado === 'pensando'}
+                className="w-[52px] h-[52px] shrink-0 flex items-center justify-center rounded-full bg-[#26D5C5] text-[#0D0D0D] cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <SendHorizontal className="w-5 h-5" />
+              </button>
+            )}
+          </>
         )}
       </form>
 
