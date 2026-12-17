@@ -30,7 +30,13 @@ function origemPermitida(origin: string | null): string | null {
   try {
     const url = new URL(origin)
     const host = url.hostname
-    if (url.protocol === 'https:' && (host === 'spv.ia.br' || host.endsWith('.goskip.app')))
+    if (
+      url.protocol === 'https:' &&
+      (host === 'spv.ia.br' ||
+        host.endsWith('.spv.ia.br') ||
+        host.endsWith('.goskip.app') ||
+        host.endsWith('.goskip.dev'))
+    )
       return origin
     if (url.protocol === 'http:' && (host === 'localhost' || host === '127.0.0.1')) return origin
   } catch {
