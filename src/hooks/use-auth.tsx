@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react'
 import { User, Session, AuthError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase/client'
 
@@ -50,6 +50,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true)
   const [professor, setProfessor] = useState<ProfessorProfile | null>(null)
   const [perfilCarregado, setPerfilCarregado] = useState(false)
+  // Id do usuário cujo perfil está (ou deveria estar) em memória. Serve para
+  // descartar perfis antigos ao trocar de conta na mesma aba e para ignorar
+  // respostas atrasadas de uma busca feita para o usuário anterior.
+  const usuarioAtualRef = useRef<string | null>(null)
+
+  // Ao entrar com outro usuário (ou sair), esquece o perfil anterior e marca
+  // que o novo ainda não foi carregado. Sem isso, ao sair de uma conta de
+  // professor e entrar como master na mesma aba, o app decidia o destino com
+  // perfilCarregado = true e professor = null e mandava o master para o
+  // onboarding de professor.
+  const trocarUsuario = (novoId: string | null) => {
+    if (usuarioAtualRef.current === novoId) return
+    usuarioAtualRef.current = novoId
+    setProfessor(null)
+    setPerfilCarregado(false)
+  }
 
   const fetchProfessor = async (
     userId: string,
@@ -61,6 +77,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         .select('*')
         .eq('id', userId)
         .maybeSingle()
+
+      // Resposta de uma busca feita para um usuário que já saiu: ignora.
+      if (usuarioAtualRef.current !== userId) return null
 
       if (error) {
         console.warn('Erro ao carregar perfil do professor:', error.message)
@@ -91,7 +110,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.warn('Exceção ao buscar professor:', err)
       return null
     } finally {
-      setPerfilCarregado(true)
+      if (usuarioAtualRef.current === userId) setPerfilCarregado(true)
     }
   }
 
@@ -104,6 +123,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(newSession?.user ?? null)
       setLoading(false)
 
+      trocarUsuario(newSession?.user?.id ?? null)
+
       if (newSession?.user) {
         // Dispara busca assíncrona fora do callback
         const u = newSession.user
@@ -111,8 +132,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           nome: (u.user_metadata?.nome as string) || (u.user_metadata?.name as string) || '',
           email: u.email ?? '',
         })
-      } else {
-        setProfessor(null)
       }
     })
 
@@ -120,6 +139,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setSession(initialSession)
       setUser(initialSession?.user ?? null)
       setLoading(false)
+      trocarUsuario(initialSession?.user?.id ?? null)
       if (initialSession?.user) {
         const u = initialSession.user
         void fetchProfessor(u.id, {
@@ -165,7 +185,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signOut = async () => {
     const { error } = await supabase.auth.signOut()
-    setProfessor(null)
+    trocarUsuario(null)
     return { error }
   }
 

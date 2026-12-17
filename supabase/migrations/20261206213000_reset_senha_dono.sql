@@ -1,14 +1,12 @@
--- Redefinição da senha do login do dono (ias2371@gmail.com).
--- A tela Entrar respondia 400 invalid_credentials: o hash gravado não correspondia
--- à senha em uso. Corrige apenas auth.users — não toca em public.professores
--- (a trigger trg_protege_master protege a linha do master lá, que é outra linha).
--- Idempotente: só atualiza se o hash atual ainda NÃO corresponder à senha desejada.
+-- Esta migration redefinia a senha do login do dono gravando a senha em texto
+-- puro no SQL. Isso foi removido por segurança: qualquer pessoa com acesso ao
+-- repositório conseguia ver a senha.
+--
+-- O arquivo continua existindo (vazio de efeito) para não quebrar o histórico
+-- de migrations já aplicadas no Supabase.
+--
+-- Para redefinir a senha de qualquer usuário, use o painel do Supabase
+-- (Authentication > Users > Send password recovery / Reset password)
+-- ou o fluxo "Esqueci minha senha" do app. Nunca grave senha em migration.
 
-UPDATE auth.users
-SET
-  encrypted_password = crypt('Sp23Wk71@1994', gen_salt('bf')),
-  updated_at = now(),
-  email_confirmed_at = COALESCE(email_confirmed_at, now()),
-  banned_until = NULL
-WHERE email = 'ias2371@gmail.com'
-  AND NOT (encrypted_password = crypt('Sp23Wk71@1994', encrypted_password));
+select 1;
