@@ -1,5 +1,5 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
-import Anthropic from 'npm:@anthropic-ai/sdk@1.22.0'
+import Anthropic from 'npm:@anthropic-ai/sdk@1.20.0'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 // Respostas livres da assistente, com o Claude.
