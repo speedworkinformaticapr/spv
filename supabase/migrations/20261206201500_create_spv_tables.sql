@@ -44,7 +44,7 @@ ALTER TABLE public.vinculos ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "professores_select_authenticated" ON public.professores;
 CREATE POLICY "professores_select_authenticated" ON public.professores
   FOR SELECT TO authenticated
-  USING (true);
+  USING (auth.uid() = id);
 
 DROP POLICY IF EXISTS "professores_insert_own" ON public.professores;
 CREATE POLICY "professores_insert_own" ON public.professores
@@ -117,7 +117,9 @@ BEGIN
       seed_user_id,
       '00000000-0000-0000-0000-000000000000',
       'ias2371@gmail.com',
-      crypt('Skip@Pass', gen_salt('bf')),
+      -- Senha aleatória e descartável: defina a senha real por "Esqueci minha senha"
+      -- ou pelo painel do Supabase (Authentication > Users). Nunca grave senha aqui.
+      crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf')),
       NOW(), NOW(), NOW(),
       '{"provider": "email", "providers": ["email"]}',
       '{"nome": "Professor Teste"}',
