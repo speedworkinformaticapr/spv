@@ -1,2 +1,5 @@
 [functions.transcrever]
 verify_jwt = true
+
+[functions.assistente]
+verify_jwt = true
