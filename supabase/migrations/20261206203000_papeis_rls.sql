@@ -30,11 +30,12 @@ $$;
 
 -- 3. Políticas de professores -------------------------------------------------
 
--- Leitura: todos autenticados leem a tabela (necessário para busca de escola etc.)
+-- Leitura: cada professor lê só a própria linha; admin/master/suporte leem todas.
+-- (Substituída depois por 20261217030000_restringe_leitura_professores.sql.)
 DROP POLICY IF EXISTS "professores_select_authenticated" ON public.professores;
 CREATE POLICY "professores_select_authenticated" ON public.professores
   FOR SELECT TO authenticated
-  USING (true);
+  USING (auth.uid() = id OR public.papel_atual() IN ('admin', 'master', 'suporte'));
 
 -- Inserção: somente o próprio usuário, e nunca com papel diferente de professor
 DROP POLICY IF EXISTS "professores_insert_own" ON public.professores;

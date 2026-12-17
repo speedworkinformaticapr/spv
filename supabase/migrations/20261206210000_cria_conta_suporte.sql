@@ -26,7 +26,7 @@ BEGIN
     OR phone_change IS NULL OR phone_change_token IS NULL
     OR reauthentication_token IS NULL;
 
-  -- 2) Conta de suporte: e-mail ja confirmado, senha temporaria (trocar depois).
+  -- 2) Conta de suporte: e-mail ja confirmado, senha aleatória (definir pelo painel/recuperação).
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'suporte@spv.ia.br') THEN
     INSERT INTO auth.users (
       id, instance_id, email, encrypted_password, email_confirmed_at,
@@ -39,7 +39,9 @@ BEGIN
       sup_id,
       '00000000-0000-0000-0000-000000000000',
       'suporte@spv.ia.br',
-      crypt('Spv@Suporte2026', gen_salt('bf')),
+      -- Senha aleatória e descartável: defina a senha real por "Esqueci minha senha"
+      -- ou pelo painel do Supabase. Nunca grave senha aqui.
+      crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf')),
       NOW(), NOW(), NOW(),
       '{"provider": "email", "providers": ["email"]}',
       '{"nome": "Suporte SPV"}',
