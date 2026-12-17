@@ -30,10 +30,23 @@ export default function Index() {
   const [currentYear, setCurrentYear] = useState<number>(new Date().getFullYear())
   const [checandoOnboarding, setChecandoOnboarding] = useState(false)
 
+  // O perfil em memória só vale se for do usuário logado agora.
+  const perfilPronto =
+    !!user && perfilCarregado && (professor === null || professor.id === user.id)
+
   // Handle active session persistence
   useEffect(() => {
     if (!loading) {
       if (session && user) {
+        if (!perfilPronto) return
+
+        // Onboarding é só para o papel professor: se outro papel cair nele
+        // por qualquer motivo, volta para o Início.
+        if (currentScreen === 'onboarding' && professor && professor.papel !== 'professor') {
+          setCurrentScreen('inicio')
+          return
+        }
+
         // If logged in, ensure we are not on login or signup screen
         if (currentScreen === 'entrar' || currentScreen === 'criar-conta') {
           // O onboarding em 3 etapas é conceito do papel professor.
@@ -41,7 +54,7 @@ export default function Index() {
           // sem exigir vínculo com escola.
           if (professor && professor.papel !== 'professor') {
             setCurrentScreen('inicio')
-          } else if (perfilCarregado) {
+          } else {
             // Papel professor (ou papel ainda não identificado): aplica o
             // fluxo atual — checa se o onboarding está pendente.
             setChecandoOnboarding(true)
@@ -72,12 +85,12 @@ export default function Index() {
         }
       }
     }
-  }, [loading, session, user, currentScreen, professor, perfilCarregado])
+  }, [loading, session, user, currentScreen, professor, perfilPronto, currentYear])
 
   // Loading state while Supabase checks persisted session in localStorage,
   // ou enquanto o papel do usuário ainda não chegou do banco (a decisão
   // entre onboarding e Início depende do papel).
-  if (loading || (session && user && !perfilCarregado)) {
+  if (loading || (session && user && !perfilPronto)) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] text-center">
         <p className="text-base font-semibold text-[#0B2545]">Carregando spv.ia.br…</p>
