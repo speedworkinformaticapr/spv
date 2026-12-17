@@ -149,7 +149,12 @@ CREATE TRIGGER trg_protege_master
   EXECUTE FUNCTION public.protege_master();
 
 -- 7. Promoção do dono a master (idempotente)
+-- O e-mail do dono NÃO fica no código. Para criar/promover a conta do dono num
+-- banco novo, defina antes de rodar as migrations:
+--   alter database postgres set app.email_master = 'seu-email@exemplo.com';
+-- Sem essa configuração, este bloco não faz nada.
 UPDATE public.professores
 SET papel = 'master'
-WHERE id = (SELECT id FROM auth.users WHERE email = 'ias2371@gmail.com')
+WHERE id = (SELECT id FROM auth.users
+            WHERE email = nullif(current_setting('app.email_master', true), ''))
   AND papel IS DISTINCT FROM 'master';

@@ -101,11 +101,16 @@ VALUES
 ON CONFLICT DO NOTHING;
 
 -- 4. Seed user (as requested by Supabase skill instructions)
+-- O e-mail do dono NÃO fica no código. Para criar/promover a conta do dono num
+-- banco novo, defina antes de rodar as migrations:
+--   alter database postgres set app.email_master = 'seu-email@exemplo.com';
+-- Sem essa configuração, este bloco não faz nada.
 DO $$
 DECLARE
+  v_email text := nullif(current_setting('app.email_master', true), '');
   seed_user_id uuid := '00000000-0000-0000-0000-000000000001'::uuid;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'ias2371@gmail.com') THEN
+  IF v_email IS NOT NULL AND NOT EXISTS (SELECT 1 FROM auth.users WHERE email = v_email) THEN
     INSERT INTO auth.users (
       id, instance_id, email, encrypted_password, email_confirmed_at,
       created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
@@ -116,7 +121,7 @@ BEGIN
     ) VALUES (
       seed_user_id,
       '00000000-0000-0000-0000-000000000000',
-      'ias2371@gmail.com',
+      v_email,
       -- Senha aleatória e descartável: defina a senha real por "Esqueci minha senha"
       -- ou pelo painel do Supabase (Authentication > Users). Nunca grave senha aqui.
       crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf')),
@@ -130,7 +135,7 @@ BEGIN
     );
 
     INSERT INTO public.professores (id, email, nome)
-    VALUES (seed_user_id, 'ias2371@gmail.com', 'Professor Teste')
+    VALUES (seed_user_id, v_email, 'Professor Teste')
     ON CONFLICT (id) DO NOTHING;
   END IF;
 END $$;
